@@ -53,6 +53,7 @@ import {
   faImage,
   faItalic,
   faLayerGroup,
+  faLightbulb,
   faLock,
   faMagnifyingGlass,
   faMagnifyingGlassMinus,
@@ -223,6 +224,7 @@ export const Image = defineFaIcon(faImage, 'pop', 'Image');
 export const Info = defineFaIcon(faCircleInfo, 'pop', 'Info');
 export const Italic = defineFaIcon(faItalic, 'pop', 'Italic');
 export const Layers = defineFaIcon(faLayerGroup, 'layers', 'Layers');
+export const Lightbulb = defineFaIcon(faLightbulb, 'pop', 'Lightbulb');
 export const LayoutTemplate = defineFaIcon(faTableCellsLarge, 'pop', 'LayoutTemplate');
 export const Loader2 = defineFaIcon(faSpinner, 'spin', 'Loader2');
 export const Lock = defineFaIcon(faLock, 'pop', 'Lock');

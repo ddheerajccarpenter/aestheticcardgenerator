@@ -44,16 +44,16 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ durationMs = 160
       {/* Top Header Skeleton */}
       <header className="h-14 sm:h-16 border-b border-[var(--app-border-subtle,rgba(255,255,255,0.08))] px-4 sm:px-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-black/[0.08] dark:bg-white/[0.08] animate-pulse" />
-          <div className="h-4 w-28 sm:w-36 rounded bg-black/[0.08] dark:bg-white/[0.08] animate-pulse" />
+          <div className="w-8 h-8 rounded-lg bg-black/[0.07] dark:bg-white/[0.07]" />
+          <div className="h-4 w-28 sm:w-36 rounded bg-black/[0.07] dark:bg-white/[0.07]" />
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="hidden md:flex items-center gap-2">
-            <div className="h-8 w-18 rounded-lg bg-black/[0.06] dark:bg-white/[0.06] animate-pulse" />
-            <div className="h-8 w-20 rounded-lg bg-black/[0.06] dark:bg-white/[0.06] animate-pulse" />
+            <div className="h-8 w-16 rounded-lg bg-black/[0.06] dark:bg-white/[0.06]" />
+            <div className="h-8 w-20 rounded-lg bg-black/[0.06] dark:bg-white/[0.06]" />
           </div>
-          <div className="w-9 h-9 rounded-xl bg-black/[0.08] dark:bg-white/[0.07] animate-pulse" />
-          <div className="w-20 h-9 rounded-xl bg-black/[0.1] dark:bg-white/[0.09] animate-pulse" />
+          <div className="w-9 h-9 rounded-lg bg-black/[0.07] dark:bg-white/[0.07]" />
+          <div className="w-20 h-9 rounded-lg bg-black/[0.09] dark:bg-white/[0.08]" />
         </div>
       </header>
 
@@ -62,29 +62,28 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ durationMs = 160
         {/* Editorial Title / Hero Area */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-2">
           <div className="flex flex-col gap-2">
-            <div className="h-3 w-24 rounded bg-black/[0.07] dark:bg-white/[0.06] animate-pulse" />
-            <div className="h-7 sm:h-9 w-64 sm:w-96 rounded-lg bg-black/[0.09] dark:bg-white/[0.08] animate-pulse" />
+            <div className="h-3 w-24 rounded bg-black/[0.06] dark:bg-white/[0.06]" />
+            <div className="h-7 sm:h-9 w-64 sm:w-96 rounded-lg bg-black/[0.08] dark:bg-white/[0.07]" />
           </div>
           <div className="flex items-center gap-2">
-            <div className="h-8 w-24 rounded-full bg-black/[0.07] dark:bg-white/[0.06] animate-pulse" />
-            <div className="h-8 w-24 rounded-full bg-black/[0.07] dark:bg-white/[0.06] animate-pulse" />
+            <div className="h-8 w-24 rounded-lg bg-black/[0.06] dark:bg-white/[0.06]" />
+            <div className="h-8 w-24 rounded-lg bg-black/[0.06] dark:bg-white/[0.06]" />
           </div>
         </div>
 
         {/* Studio Stage / Featured Hero Card Wireframe */}
         <div className="w-full h-64 sm:h-80 rounded-2xl border border-[var(--app-border-subtle,rgba(255,255,255,0.08))] bg-[var(--app-surface,rgba(255,255,255,0.03))] p-6 flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-black/[0.06] dark:via-white/[0.08] to-transparent animate-shimmer-sweep pointer-events-none" />
-          <div className="flex items-center justify-between relative z-10">
-            <div className="h-4 w-32 rounded bg-black/[0.08] dark:bg-white/[0.07] animate-pulse" />
-            <div className="h-6 w-16 rounded-full bg-black/[0.07] dark:bg-white/[0.06] animate-pulse" />
+          <div className="flex items-center justify-between">
+            <div className="h-4 w-32 rounded bg-black/[0.07] dark:bg-white/[0.07]" />
+            <div className="h-6 w-16 rounded-md bg-black/[0.06] dark:bg-white/[0.06]" />
           </div>
-          <div className="flex flex-col gap-3 my-auto max-w-lg relative z-10">
-            <div className="h-6 w-3/4 rounded bg-black/[0.1] dark:bg-white/[0.09] animate-pulse" />
-            <div className="h-4 w-1/2 rounded bg-black/[0.07] dark:bg-white/[0.06] animate-pulse" />
+          <div className="flex flex-col gap-3 my-auto max-w-lg">
+            <div className="h-6 w-3/4 rounded bg-black/[0.09] dark:bg-white/[0.08]" />
+            <div className="h-4 w-1/2 rounded bg-black/[0.06] dark:bg-white/[0.06]" />
           </div>
-          <div className="flex items-center justify-between pt-4 border-t border-[var(--app-border-subtle,rgba(255,255,255,0.05))] relative z-10">
-            <div className="h-3 w-24 rounded bg-black/[0.07] dark:bg-white/[0.06] animate-pulse" />
-            <div className="h-7 w-24 rounded-lg bg-black/[0.08] dark:bg-white/[0.07] animate-pulse" />
+          <div className="flex items-center justify-between pt-4 border-t border-[var(--app-border-subtle,rgba(255,255,255,0.05))]">
+            <div className="h-3 w-24 rounded bg-black/[0.06] dark:bg-white/[0.06]" />
+            <div className="h-7 w-24 rounded-lg bg-black/[0.07] dark:bg-white/[0.07]" />
           </div>
         </div>
 
@@ -93,12 +92,11 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ durationMs = 160
           {[1, 2, 3].map((idx) => (
             <div
               key={idx}
-              className="h-44 rounded-xl border border-[var(--app-border-subtle,rgba(255,255,255,0.06))] bg-[var(--app-surface,rgba(255,255,255,0.02))] p-4 flex flex-col justify-between relative overflow-hidden"
+              className="h-44 rounded-xl border border-[var(--app-border-subtle,rgba(255,255,255,0.06))] bg-[var(--app-surface,rgba(255,255,255,0.02))] p-4 flex flex-col justify-between"
             >
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-black/[0.06] dark:via-white/[0.08] to-transparent animate-shimmer-sweep pointer-events-none" style={{ animationDelay: `${idx * 150}ms` }} />
-              <div className="h-4 w-28 rounded bg-black/[0.07] dark:bg-white/[0.06] animate-pulse relative z-10" />
-              <div className="h-8 w-4/5 rounded bg-black/[0.09] dark:bg-white/[0.08] animate-pulse my-auto relative z-10" />
-              <div className="h-3 w-20 rounded bg-black/[0.06] dark:bg-white/[0.05] animate-pulse relative z-10" />
+              <div className="h-4 w-28 rounded bg-black/[0.06] dark:bg-white/[0.06]" />
+              <div className="h-8 w-4/5 rounded bg-black/[0.08] dark:bg-white/[0.07] my-auto" />
+              <div className="h-3 w-20 rounded bg-black/[0.06] dark:bg-white/[0.05]" />
             </div>
           ))}
         </div>

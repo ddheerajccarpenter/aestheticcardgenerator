@@ -63,18 +63,17 @@ export const LazyTemplateCard: React.FC<{
       ) : (
         <div
           aria-hidden="true"
-          className="relative h-full w-full overflow-hidden bg-black/[0.05] dark:bg-white/[0.04] p-4 flex flex-col justify-between"
+          className="relative h-full w-full overflow-hidden bg-black/[0.04] dark:bg-white/[0.03] p-4 flex flex-col justify-between"
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-black/[0.06] dark:via-white/[0.08] to-transparent animate-shimmer-sweep pointer-events-none" />
-          <div className="flex items-center justify-between relative z-10">
-            <div className="h-2.5 w-14 rounded bg-black/[0.09] dark:bg-white/[0.08] animate-pulse" />
-            <div className="h-3.5 w-8 rounded-full bg-black/[0.07] dark:bg-white/[0.06] animate-pulse" />
+          <div className="flex items-center justify-between">
+            <div className="h-2.5 w-14 rounded bg-black/[0.08] dark:bg-white/[0.07]" />
+            <div className="h-3 w-8 rounded bg-black/[0.06] dark:bg-white/[0.05]" />
           </div>
-          <div className="flex flex-col gap-2 my-auto relative z-10">
-            <div className="h-4 w-4/5 rounded bg-black/[0.09] dark:bg-white/[0.09] animate-pulse" />
-            <div className="h-3 w-3/5 rounded bg-black/[0.07] dark:bg-white/[0.06] animate-pulse" />
+          <div className="flex flex-col gap-2 my-auto">
+            <div className="h-4 w-4/5 rounded bg-black/[0.08] dark:bg-white/[0.08]" />
+            <div className="h-3 w-3/5 rounded bg-black/[0.06] dark:bg-white/[0.05]" />
           </div>
-          <div className="h-2 w-16 rounded bg-black/[0.07] dark:bg-white/[0.06] animate-pulse relative z-10" />
+          <div className="h-2 w-16 rounded bg-black/[0.06] dark:bg-white/[0.05]" />
         </div>
       )}
     </div>

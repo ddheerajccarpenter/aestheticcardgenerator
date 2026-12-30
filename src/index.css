@@ -579,11 +579,11 @@ html.light ::-webkit-scrollbar-thumb:hover,
 
 /* Tactile UI Interaction Physics — Purposeful Editorial Physics */
 button, .btn-interactive, .sq-duotone-icon, .palette-swatch {
-  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
 
 button:active, .btn-interactive:active, .sq-duotone-icon:active, .palette-swatch:active {
-  transform: scale(0.98) translateY(0.5px);
+  transform: scale(0.98);
   transition: transform 60ms ease-out;
 }
 
@@ -735,7 +735,7 @@ html.light .studio-input:focus {
 .glass-surface {
   background: var(--app-surface);
   border: 1px solid var(--app-border-subtle);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 .editorial-kicker {
@@ -977,7 +977,7 @@ html {
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 
@@ -1320,35 +1320,35 @@ html {
 }
 
 .animate-companion-squash {
-  animation: companion-squash 380ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  animation: companion-squash 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .animate-companion-wiggle {
-  animation: companion-wiggle 500ms cubic-bezier(0.25, 1, 0.5, 1);
+  animation: companion-wiggle 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .animate-companion-stamp {
-  animation: companion-stamp-down 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: companion-stamp-down 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .animate-bubble-pop {
-  animation: companion-bubble-pop 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: companion-bubble-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-float-emote {
-  animation: companion-float-emote 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: companion-float-emote 820ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-companion-breathe {
-  animation: companion-breathe 4s ease-in-out infinite;
+  animation: none;
 }
 
 .animate-shimmer-sweep {
-  animation: shimmer-sweep 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: none;
 }
 
 .animate-card-entrance {
-  animation: card-fade-in-up 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: card-fade-in-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(var(--stagger-i, 0) * 32ms);
 }
 
@@ -1424,38 +1424,38 @@ html {
   --_glow-color: var(--card-glow-color, var(--app-accent));
   border: 1px solid transparent;
   box-shadow:
-    0 12px 28px -14px rgba(0, 0, 0, 0.36),
-    0 0 0 1px color-mix(in srgb, var(--_glow-color) 20%, transparent),
-    0 0 26px -4px color-mix(in srgb, var(--_glow-color) 28%, transparent),
-    0 8px 34px -8px color-mix(in srgb, var(--_glow-color) 22%, transparent);
+    0 10px 24px -14px rgba(0, 0, 0, 0.32),
+    0 0 0 1px color-mix(in srgb, var(--_glow-color) 18%, transparent),
+    0 0 22px -6px color-mix(in srgb, var(--_glow-color) 24%, transparent),
+    0 6px 28px -10px color-mix(in srgb, var(--_glow-color) 18%, transparent);
   transition:
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 html.light .card-glow-frame,
 [data-theme="light"] .card-glow-frame {
   box-shadow:
-    0 10px 24px -14px rgba(41, 38, 32, 0.2),
-    0 0 0 1px color-mix(in srgb, var(--_glow-color) 16%, transparent),
-    0 0 22px -4px color-mix(in srgb, var(--_glow-color) 22%, transparent),
-    0 8px 26px -10px color-mix(in srgb, var(--_glow-color) 18%, transparent);
+    0 8px 20px -14px rgba(41, 38, 32, 0.16),
+    0 0 0 1px color-mix(in srgb, var(--_glow-color) 14%, transparent),
+    0 0 18px -6px color-mix(in srgb, var(--_glow-color) 18%, transparent),
+    0 6px 22px -10px color-mix(in srgb, var(--_glow-color) 14%, transparent);
 }
 @media (hover: hover) {
   .card-glow-frame:hover {
     box-shadow:
-      0 16px 34px -12px rgba(0, 0, 0, 0.42),
-      0 0 0 1px color-mix(in srgb, var(--_glow-color) 32%, transparent),
-      0 0 36px -2px color-mix(in srgb, var(--_glow-color) 40%, transparent),
-      0 12px 42px -8px color-mix(in srgb, var(--_glow-color) 30%, transparent);
+      0 12px 28px -12px rgba(0, 0, 0, 0.38),
+      0 0 0 1px color-mix(in srgb, var(--_glow-color) 28%, transparent),
+      0 0 28px -4px color-mix(in srgb, var(--_glow-color) 30%, transparent),
+      0 10px 34px -10px color-mix(in srgb, var(--_glow-color) 22%, transparent);
   }
   html.light .card-glow-frame:hover,
   [data-theme="light"] .card-glow-frame:hover {
     box-shadow:
-      0 14px 30px -12px rgba(41, 38, 32, 0.24),
-      0 0 0 1px color-mix(in srgb, var(--_glow-color) 26%, transparent),
-      0 0 30px -2px color-mix(in srgb, var(--_glow-color) 30%, transparent),
-      0 10px 34px -10px color-mix(in srgb, var(--_glow-color) 24%, transparent);
+      0 10px 24px -12px rgba(41, 38, 32, 0.2),
+      0 0 0 1px color-mix(in srgb, var(--_glow-color) 22%, transparent),
+      0 0 24px -4px color-mix(in srgb, var(--_glow-color) 24%, transparent),
+      0 8px 28px -10px color-mix(in srgb, var(--_glow-color) 18%, transparent);
   }
 }
 html[data-card-glow="off"] .card-glow-frame,
@@ -1544,7 +1544,7 @@ html.light[data-card-glow="off"] .card-glow-frame:hover,
   background-color: currentColor;
   transform: scaleX(0);
   transform-origin: right center;
-  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .editorial-link-underline:hover::after,
 .editorial-link-underline:focus-visible::after {
@@ -1564,7 +1564,7 @@ html.light[data-card-glow="off"] .card-glow-frame:hover,
   }
 }
 .animate-drawer-unroll {
-  animation: drawer-unroll 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: drawer-unroll 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Search & disclosure slide reveal */
@@ -1579,7 +1579,7 @@ html.light[data-card-glow="off"] .card-glow-frame:hover,
   }
 }
 .animate-panel-slide {
-  animation: panel-slide-down 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: panel-slide-down 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Remocn-inspired purposeful SVG icon kinematics (hover/focus/active only; zero idle loops) */

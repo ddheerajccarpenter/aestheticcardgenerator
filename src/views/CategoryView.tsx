@@ -6,7 +6,7 @@ import { AdSlot } from '../components/AdSlot';
 import { LazyTemplateCard } from '../components/LazyTemplateCard';
 import { UnifiedCardThumbnail } from '../components/UnifiedCardThumbnail';
 import { getTemplateAspectRatio } from '../utils/templateAspectRatio';
-import { ArrowRight, ChevronRight, PenTool, Sparkles } from '../components/icons/faIcons';
+import { ArrowRight, ChevronRight, Layers, PenTool } from '../components/icons/faIcons';
 import { getCardGlowStyle } from '../utils/cardGlow';
 import {
   handleTiltPointerLeave,
@@ -142,7 +142,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
                       className="studio-btn-primary btn-sheen interactive-tactile min-h-[44px] !py-1.5 !px-2.5 !text-[13px] !rounded-xl"
                       title="Open in Canvas Studio"
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Open Canvas</span>
                     </a>
                     {!template.canvasDoc && (

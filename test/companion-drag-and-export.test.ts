@@ -151,7 +151,7 @@ test('Studio Companion: Click debouncing, expressions cycle, squash animation, f
   assert.ok(companionSrc.includes('EMOTE_LIST'), 'Must pick from playful emote list');
   assert.ok(companionSrc.includes('animate-float-emote'), 'Must render floating emote particle');
   assert.ok(companionSrc.includes('!isOpen || isNearTop'), 'Must not overlap floating emote over above-avatar open popover');
-  assert.ok(companionSrc.includes('animate-companion-breathe'), 'Must feature gentle idle breathing animation');
+  assert.ok(!companionSrc.includes('animate-companion-breathe'), 'Companion rests calmly at idle without continuous breathing loop');
 
   // Expression cycling
   assert.ok(companionSrc.includes("if (prev === 'idle') return 'happy';"), 'Click must playfully cycle companion expressions');
@@ -190,8 +190,8 @@ test('Instant SSR Hydration & Telegram Theme Switch View Transition (No Startup 
 
   // SkeletonLoader helper stays intact while App renders SSR directly without fullscreen splash pop
   assert.ok(skeletonSrc.includes('durationMs = 1600'), 'SkeletonLoader helper defines 1.6s default duration');
-  assert.ok(skeletonSrc.includes('animate-pulse'), 'SkeletonLoader renders pulsing placeholders');
-  assert.ok(skeletonSrc.includes('animate-shimmer-sweep'), 'SkeletonLoader renders diagonal shimmer sweep');
+  assert.ok(!skeletonSrc.includes('animate-pulse'), 'SkeletonLoader renders calm static wireframe placeholders');
+  assert.ok(!skeletonSrc.includes('animate-shimmer-sweep'), 'SkeletonLoader omits diagonal shimmer sweep');
   assert.ok(!appSrc.includes('<SkeletonLoader durationMs={1600} />'), 'App must not flash fullscreen SkeletonLoader overlay on initial load');
   assert.ok(indexAstro.includes('client:load') && !indexAstro.includes('client:only="react"'), 'Home page must SSR and hydrate in-place without unstyled fallback wall pop');
 

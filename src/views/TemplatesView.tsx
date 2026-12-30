@@ -10,7 +10,7 @@ import {
   FilePlus,
   FileQuestion,
   Layers,
-  Sparkles,
+  Sun,
 } from '../components/icons/faIcons';
 import { TemplateComparisonModal } from '../components/TemplateComparisonModal';
 import { TemplateComparisonDock } from '../components/TemplateComparisonDock';
@@ -267,7 +267,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                 title="Toggle scroll-reactive ambient lighting atmosphere"
                 aria-pressed={ambientEnabled}
               >
-                <Sparkles className="w-3.5 h-3.5 stroke-[1.5]" />
+                <Sun className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Atmosphere</span>
               </button>
               <div className="shrink-0 text-xs text-[var(--app-text-secondary)] font-mono tabular-nums" aria-live="polite">

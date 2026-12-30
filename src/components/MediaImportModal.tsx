@@ -173,10 +173,10 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) handleCloseModal();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
     >
       <div
-        className={`w-full max-w-lg rounded-2xl border shadow-2xl flex flex-col overflow-hidden transition-colors ${
+        className={`w-full max-w-lg rounded-2xl border shadow-lg flex flex-col overflow-hidden transition-colors ${
           isLight ? 'bg-white border-[#e2e8f0]' : 'bg-[#14171d] border-[#262c36]'
         }`}
       >
@@ -184,7 +184,7 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
         <div className={`p-4 border-b flex items-center justify-between ${isLight ? 'border-[#e2e8f0]' : 'border-[#262c36]'}`}>
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#E2D9C8]" />
-            <h2 id="media-import-title" className={`text-sm font-bold tracking-tight ${isLight ? 'text-[#0f172a]' : 'text-white'}`}>
+            <h2 id="media-import-title" className={`text-sm font-semibold tracking-tight ${isLight ? 'text-[#292620]' : 'text-[#efe6d8]'}`}>
               Import Book / Song Metadata
             </h2>
           </div>
@@ -270,14 +270,14 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
           )}
 
           {results.length === 0 && !isLoading && !error && !hasSearched && (
-            <div className="p-6 text-center text-[13px] text-[#707a8a] flex flex-col items-center gap-1">
+            <div className="p-6 text-center text-[13px] text-[var(--app-text-muted)] flex flex-col items-center gap-1">
               <span>Enter a book title, author, or track name</span>
               <span className="text-[13px] opacity-75">Fetched in your browser without analytics tracking</span>
             </div>
           )}
 
           {results.length === 0 && !isLoading && !error && hasSearched && (
-            <div className="p-6 text-center text-[13px] text-[#707a8a] flex flex-col items-center gap-1">
+            <div className="p-6 text-center text-[13px] text-[var(--app-text-muted)] flex flex-col items-center gap-1">
               <span>No matches for &ldquo;{query}&rdquo;</span>
               <span className="text-[13px] opacity-75">Try a different title, author, or artist</span>
             </div>

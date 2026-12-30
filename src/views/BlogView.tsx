@@ -10,7 +10,6 @@ import {
   ChevronRight,
   ArrowRight,
   PenTool,
-  Sparkles,
 } from '../components/icons/faIcons';
 import { observeScrollReveal, onStageReady, revealPressWords } from '../utils/motion';
 
@@ -278,10 +277,9 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
             <div className="flex items-start gap-4">
               <div
                 style={{ backgroundColor: featuredTemplate.theme.bg }}
-                className="w-14 h-14 rounded-xl border border-black/10 flex items-center justify-center shrink-0 shadow-inner"
-              >
-                <Sparkles style={{ color: featuredTemplate.theme.ink }} className="w-6 h-6" />
-              </div>
+                className="w-14 h-14 rounded-xl outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 shrink-0"
+                aria-hidden="true"
+              />
               <div className="flex flex-col gap-1">
                 <h3 className="font-heading text-base font-semibold text-[var(--app-text)]">
                   {featuredTemplate.title}

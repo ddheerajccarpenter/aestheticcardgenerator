@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  Sparkles,
   X,
   Shuffle,
   Smile,
@@ -545,12 +544,12 @@ export const StudioCompanion: React.FC = () => {
           style={{ width: `${bubbleW}px`, left: `${bubbleLeftOffset}px` }}
           className={`absolute ${
             isNearTop ? 'top-full mt-2' : 'bottom-full mb-2'
-          } rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] shadow-2xl p-3 text-xs text-[var(--app-text)] animate-bubble-pop`}
+          } rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] shadow-lg p-3 text-xs text-[var(--app-text)] animate-bubble-pop`}
         >
           {/* Header with Close, Reset, and Minimize */}
           <div className="flex items-center justify-between border-b border-[var(--app-border-subtle)] pb-2 mb-2">
             <div className="flex items-center gap-1.5 font-medium text-xs text-[var(--app-text-secondary)]">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--app-accent)] stroke-[1.5]" />
+              <Cloud className="w-3.5 h-3.5 text-[var(--app-accent)]" aria-hidden="true" />
               <span>Studio companion</span>
             </div>
             <div className="flex items-center gap-1">
@@ -587,13 +586,13 @@ export const StudioCompanion: React.FC = () => {
           {/* Dialogue Message */}
           <p className="leading-snug mb-2 text-[var(--app-text)] font-normal">{speechText}</p>
           {speechAuthor && (
-            <p className="text-[10px] font-mono text-[var(--app-accent)] -mt-1 mb-2">
-              - {speechAuthor}
+            <p className="text-[11px] font-mono text-[var(--app-accent)] -mt-1 mb-2">
+              {speechAuthor}
             </p>
           )}
 
           {/* Quick Action Buttons */}
-          <div className="grid grid-cols-4 gap-1 pt-1.5 border-t border-[var(--app-border-subtle)] text-[10px]">
+          <div className="grid grid-cols-4 gap-1 pt-1.5 border-t border-[var(--app-border-subtle)] text-[11px]">
             <button
               type="button"
               onClick={handleAddToCanvas}
@@ -614,7 +613,7 @@ export const StudioCompanion: React.FC = () => {
               className="py-1 px-1 rounded-lg bg-[var(--app-surface-secondary)] hover:bg-[var(--app-surface-secondary)]/80 text-[var(--app-text)] border border-[var(--app-border-subtle)] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors"
               title="Get a design quote"
             >
-              <Sparkles className="w-3 h-3 text-[var(--app-accent)] stroke-[1.5]" />
+              <Smile className="w-3 h-3 text-[var(--app-accent)]" aria-hidden="true" />
               <span>Inspire</span>
             </button>
 
@@ -688,15 +687,13 @@ export const StudioCompanion: React.FC = () => {
               tabIndex={0}
               aria-label={`Interactive ${currentMeta.name} companion. Click to open options.`}
               aria-expanded={isOpen}
-              className={`relative w-16 h-16 md:w-24 md:h-24 rounded-2xl md:rounded-3xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] shadow-xl hover:border-[var(--app-accent)] overflow-hidden transition-[border-color,transform] duration-200 flex items-center justify-center cursor-pointer select-none ${
+              className={`relative w-16 h-16 md:w-24 md:h-24 rounded-2xl md:rounded-3xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] shadow-lg hover:border-[var(--app-accent)] overflow-hidden transition-[border-color,transform] duration-200 flex items-center justify-center cursor-pointer select-none ${
                 stampAnim
                   ? 'animate-companion-stamp'
                   : clickAnim
                   ? 'animate-companion-squash'
                   : wiggleAnim
                   ? 'animate-companion-wiggle'
-                  : !isDragging && !motionPaused
-                  ? 'animate-companion-breathe'
                   : ''
               }`}
               style={{

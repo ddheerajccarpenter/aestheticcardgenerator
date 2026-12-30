@@ -45,7 +45,7 @@ export const AboutView: React.FC<TrustViewBaseProps> = () => {
         </nav>
 
         {/* Warm Nano-Textured Colophon Card */}
-        <div className="studio-panel p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+        <div className="studio-panel p-6 sm:p-10 relative overflow-hidden">
           {/* Nano-texture grain overlay */}
           <div className="absolute inset-0 card-noise opacity-20 pointer-events-none" />
 
@@ -163,7 +163,7 @@ export const ContactView: React.FC<TrustViewBaseProps> = () => {
         {/* 2-Column Contact Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Card 1: Official Email Block */}
-          <div className="studio-panel p-6 sm:p-8 flex flex-col justify-between shadow-xl">
+          <div className="studio-panel p-6 sm:p-8 flex flex-col justify-between">
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 stroke-[1.5] text-[var(--app-accent)]" />
@@ -198,7 +198,7 @@ export const ContactView: React.FC<TrustViewBaseProps> = () => {
           </div>
 
           {/* Card 2: GitHub & Issue Tracker */}
-          <div className="studio-panel p-6 sm:p-8 flex flex-col justify-between shadow-xl">
+          <div className="studio-panel p-6 sm:p-8 flex flex-col justify-between">
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-2.5">
                 <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">Issue tracking</h2>
@@ -281,7 +281,7 @@ export const FaqView: React.FC<TrustViewBaseProps> = () => {
               key={idx}
               className="studio-panel p-5 flex flex-col gap-2"
             >
-              <h3 className="text-sm sm:text-base font-bold leading-snug text-[var(--app-text-primary)]">
+              <h3 className="text-sm sm:text-base font-medium leading-snug text-[var(--app-text-primary)]">
                 {item.q}
               </h3>
               <p className="text-xs sm:text-sm leading-relaxed text-[var(--app-text-secondary)]">
@@ -338,7 +338,7 @@ export const PrivacyView: React.FC<TrustViewBaseProps> = () => {
 
         <div className="studio-panel p-6 sm:p-10 flex flex-col gap-6 text-xs md:text-sm leading-relaxed">
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               1. Overview of Our Client-Side Architecture
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -347,7 +347,7 @@ export const PrivacyView: React.FC<TrustViewBaseProps> = () => {
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               2. Processing of Text and Card Content
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -356,7 +356,7 @@ export const PrivacyView: React.FC<TrustViewBaseProps> = () => {
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               3. Local Browser Storage (localStorage)
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -365,7 +365,7 @@ export const PrivacyView: React.FC<TrustViewBaseProps> = () => {
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               4. External Content Delivery Networks (CDNs)
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -374,7 +374,7 @@ export const PrivacyView: React.FC<TrustViewBaseProps> = () => {
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               5. Analytics &amp; Google AdSense Readiness
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -383,7 +383,7 @@ export const PrivacyView: React.FC<TrustViewBaseProps> = () => {
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               6. Contact Information
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -433,7 +433,7 @@ export const TermsView: React.FC<TrustViewBaseProps> = () => {
 
         <div className="studio-panel p-6 sm:p-10 flex flex-col gap-6 text-xs md:text-sm leading-relaxed">
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               1. Permitted Use
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -442,7 +442,7 @@ export const TermsView: React.FC<TrustViewBaseProps> = () => {
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               2. User Content Responsibility
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -451,7 +451,7 @@ export const TermsView: React.FC<TrustViewBaseProps> = () => {
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               3. Disclaimer of Warranty
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -504,7 +504,7 @@ export const CookieView: React.FC<TrustViewBaseProps> = () => {
 
         <div className="studio-panel p-6 sm:p-10 flex flex-col gap-6 text-xs md:text-sm leading-relaxed">
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               1. First-Party Cookies &amp; Local Storage
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -513,7 +513,7 @@ export const CookieView: React.FC<TrustViewBaseProps> = () => {
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               2. External Resources &amp; Future Advertising Cookies
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -584,7 +584,7 @@ export const DisclaimerView: React.FC<TrustViewBaseProps> = () => {
           </section>
 
           <section className="flex flex-col gap-3">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               3. User-Generated Content &amp; Local Privacy
             </h2>
             <p className="text-[var(--app-text-secondary)]">
@@ -593,14 +593,14 @@ export const DisclaimerView: React.FC<TrustViewBaseProps> = () => {
           </section>
 
           <section className="flex flex-col gap-3">
-            <h2 className="text-base font-bold font-heading text-[var(--app-text-primary)]">
+            <h2 className="text-base font-medium font-heading text-[var(--app-text-primary)]">
               4. DMCA Notice &amp; Copyright Takedown Procedure
             </h2>
             <p className="text-[var(--app-text-secondary)]">
               Aesthetic Card Studio respects the intellectual property rights of all creators. If you are a copyright owner or authorized representative and believe that any sample template, font reference, or decorative graphic on this site infringes upon your copyright, please contact our designated Copyright Agent directly:
             </p>
             <div className="p-4 rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-secondary)] flex flex-col gap-1 text-xs font-mono">
-              <span className="font-bold text-[var(--app-text-primary)]">Designated DMCA Agent: Dheeraj Carpenter</span>
+              <span className="font-semibold text-[var(--app-text-primary)]">Designated DMCA Agent: Dheeraj Carpenter</span>
               <span>Email: <a href="mailto:ddheerajcarpenter@gmail.com" className="underline hover:text-[var(--app-accent)]">ddheerajcarpenter@gmail.com</a></span>
               <span>Response Window: Typically under 24 business hours</span>
             </div>

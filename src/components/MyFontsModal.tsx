@@ -110,7 +110,7 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
       }}
     >
       <div
-        className={`w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden transition-colors ${
+        className={`w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border shadow-lg overflow-hidden transition-colors ${
           isLight
             ? 'bg-[#FAF5EB] border-[#C9BEAF] text-[#292620]'
             : 'bg-[#24211E] border-[#48413A] text-[#EFE6D8]'
@@ -297,7 +297,7 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
         </div>
 
         {/* Modal Footer Note */}
-        <div className="px-5 py-3 border-t border-current/10 text-[10px] font-mono opacity-60 flex items-center justify-between">
+        <div className="px-5 py-3 border-t border-current/10 text-xs font-mono opacity-60 flex items-center justify-between">
           <span>Supported: .woff2, .woff, .ttf, .otf (Max 15MB)</span>
           <span>Stored locally in browser IndexedDB</span>
         </div>

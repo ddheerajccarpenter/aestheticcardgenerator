@@ -20,7 +20,9 @@ import {
   ChevronDown,
   Type,
   Palette,
-  Sparkles,
+  Layers,
+  Lightbulb,
+  Sliders,
   Pipette,
 } from '../components/icons/faIcons';
 import { ASSET_AVATARS } from '../data/canvasAssets';
@@ -546,7 +548,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
     try {
       const sanitized = await validateAndSanitizeImageFile(file);
       setAvatar(sanitized.safeDataUrl);
-      showToast('Avatar updated!');
+      showToast('Avatar updated');
     } catch (err: any) {
       showToast(err?.message || 'Could not process avatar image.');
     }
@@ -623,7 +625,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
             className="hidden md:inline-flex items-center gap-1 text-xs text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] transition-colors cursor-pointer px-2 py-1 rounded-md hover:bg-[var(--app-surface-secondary)]"
             title="Switch to Canvas Studio"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[var(--app-accent)]" />
+            <Layers className="w-3.5 h-3.5 text-[var(--app-accent)]" aria-hidden="true" />
             <span>Canvas</span>
           </a>
 
@@ -721,7 +723,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
             title={cardGlow ? 'Turn off card glow' : 'Turn on card glow'}
             aria-label={cardGlow ? 'Turn off card glow' : 'Turn on card glow'}
           >
-            <Sparkles className="w-3.5 h-3.5 text-[var(--app-accent)]" aria-hidden="true" />
+            <Lightbulb className="w-3.5 h-3.5 text-[var(--app-accent)]" aria-hidden="true" />
             <span className="hidden md:inline">Glow</span>
           </button>
 
@@ -965,7 +967,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                   : 'text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-secondary)]'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Style</span>
             </button>
           </div>
@@ -975,8 +977,8 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
             {/* Palette Preset Group */}
             <div className={mobileTab === 'palette' ? 'block' : 'hidden md:block'}>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-[var(--app-text-secondary)] font-semibold">
-                  Color Palette
+                <label className="text-xs font-medium text-[var(--app-text-secondary)]">
+                  Color palette
                 </label>
                 <span className="text-[11px] text-[var(--app-text-secondary)] font-medium">
                   {currentPalette.name}
@@ -1003,9 +1005,9 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                       setTemplatePalette(null);
                       animateSpringPop(cardRef.current, 'settle');
                     }}
-                    className={`h-8 rounded-lg border transition-all cursor-pointer relative flex items-center justify-center ${
+                    className={`h-8 rounded-lg border transition-[border-color,opacity] cursor-pointer relative flex items-center justify-center ${
                       !templatePalette && paletteIndex === idx
-                        ? 'ring-2 ring-[var(--app-accent)] scale-105 border-transparent shadow-xs'
+                        ? 'ring-2 ring-[var(--app-accent)] border-transparent'
                         : 'border-[var(--app-border-subtle)] hover:opacity-85'
                     }`}
                     style={{ backgroundColor: p.bg }}
@@ -1024,24 +1026,24 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
 
               {/* Custom Tone & Eyedropper Controls */}
               <div className="mt-3 pt-2.5 border-t border-[var(--app-border-subtle)] flex flex-col gap-2">
-                <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[var(--app-text-muted)]">
-                  <span>Custom Swatches</span>
+                <div className="flex items-center justify-between text-xs text-[var(--app-text-muted)]">
+                  <span>Custom swatches</span>
                   <div className="flex items-center gap-1.5">
                     {avatar && (
                       <button
                         type="button"
                         onClick={handleExtractFromPhoto}
-                        className="text-[10px] font-mono text-[var(--app-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+                        className="text-xs text-[var(--app-accent)] hover:underline flex items-center gap-1 cursor-pointer"
                         title="Extract 5 colors from photo"
                       >
-                        Extract from Photo
+                        Extract from photo
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={async () => {
                         if (typeof window === 'undefined' || !('EyeDropper' in window)) {
-                          showToast('Eyedropper is not supported in this browser.');
+                          showToast('Eyedropper is not supported in this browser');
                           return;
                         }
                         const picked = await pickColorWithEyedropper();
@@ -1057,10 +1059,10 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                           showToast(`Applied ${picked}`);
                         }
                       }}
-                      className="px-1.5 py-0.5 rounded border border-[var(--app-border-subtle)] hover:bg-[var(--app-surface-secondary)] flex items-center gap-1 text-[10px] cursor-pointer"
+                      className="px-2 py-0.5 rounded border border-[var(--app-border-subtle)] hover:bg-[var(--app-surface-secondary)] flex items-center gap-1 text-xs cursor-pointer"
                       title="Sample any color from screen"
                     >
-                      <Pipette className="w-2.5 h-2.5" /> Eyedropper
+                      <Pipette className="w-3 h-3" aria-hidden="true" /> Eyedropper
                     </button>
                   </div>
                 </div>
@@ -1081,7 +1083,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                             surface: 'warm-nano-texture-matte',
                           });
                         }}
-                        className="h-6 flex-1 rounded border border-current/20 hover:scale-105 transition-transform cursor-pointer"
+                        className="h-6 flex-1 rounded border border-current/20 hover:border-[var(--app-accent)] transition-colors cursor-pointer"
                         style={{ backgroundColor: color }}
                         title={color}
                       />
@@ -1098,8 +1100,8 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                   {/* Quote Text */}
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
-                      <label htmlFor="creator-quote-body" className="text-[11px] font-mono uppercase tracking-wider text-[var(--app-text-secondary)] font-semibold">
-                        Quote Body
+                      <label htmlFor="creator-quote-body" className="text-xs font-medium text-[var(--app-text-secondary)]">
+                        Quote body
                       </label>
                       <div className="flex items-center gap-2">
                         <button
@@ -1126,14 +1128,14 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                       onChange={(e) => setQuote(e.target.value)}
                       rows={3}
                       className="w-full text-xs leading-relaxed p-2.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] text-[var(--app-text-primary)] focus:outline-none focus:border-[var(--app-accent)] transition-colors resize-none"
-                      placeholder="Enter quote or text..."
+                      placeholder="Quote"
                     />
                   </div>
 
                   {/* Author */}
                   <div className="flex flex-col gap-1.5">
-                    <label htmlFor="creator-author" className="text-[11px] font-mono uppercase tracking-wider text-[var(--app-text-secondary)] font-semibold">
-                      Author / Source
+                    <label htmlFor="creator-author" className="text-xs font-medium text-[var(--app-text-secondary)]">
+                      Author or source
                     </label>
                     <input
                       id="creator-author"

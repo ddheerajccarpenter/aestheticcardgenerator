@@ -8,6 +8,7 @@ import {
   HelpCircle,
   Layers,
   LayoutTemplate,
+  Lightbulb,
   Menu,
   Moon,
   Newspaper,
@@ -15,7 +16,6 @@ import {
   Play,
   Plus,
   Search,
-  Sparkles,
   Sun,
   X,
 } from './icons/faIcons';
@@ -136,8 +136,8 @@ export const Header: React.FC<HeaderProps> = ({
       </a>
       <div className="mx-auto flex h-14 max-w-[1540px] items-center justify-between gap-2 px-3 text-[var(--app-text-primary)] sm:px-5 lg:px-6">
         <a href="/" aria-label="ACG home" className="group flex shrink-0 items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] sm:gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--app-border-strong)] text-[var(--app-accent)] transition-[border-color,transform] duration-200 group-hover:border-[var(--app-accent)] group-hover:rotate-6" aria-hidden="true">
-            <span className="h-2 w-2 rounded-xs bg-current transition-transform duration-200 group-hover:scale-125" />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--app-border-strong)] text-[var(--app-accent)] transition-colors duration-200 group-hover:border-[var(--app-accent)]" aria-hidden="true">
+            <span className="h-2 w-2 rounded-xs bg-current" />
           </span>
           <span className="font-brand text-base leading-none tracking-normal">ACG</span>
         </a>
@@ -194,7 +194,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label={cardGlow ? 'Turn off card glow' : 'Turn on card glow'}
             className={`hidden min-[420px]:inline-flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-xl transition-colors hover:bg-[var(--app-surface-secondary)] hover:text-[var(--app-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] cursor-pointer ${cardGlow ? 'text-[var(--app-accent)] bg-[var(--app-surface-secondary)]/70' : 'text-[var(--app-text-secondary)]'}`}
           >
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <Lightbulb className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -275,7 +275,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'border-[var(--app-border-subtle)] bg-[var(--app-surface)]/70 text-[var(--app-text-secondary)]'
                 }`}
               >
-                <Sparkles className="h-4 w-4 shrink-0 text-[var(--app-accent)]" aria-hidden="true" />
+                <Lightbulb className="h-4 w-4 shrink-0 text-[var(--app-accent)]" aria-hidden="true" />
                 <span>{cardGlow ? 'Glow on' : 'Glow off'}</span>
               </button>
               <button

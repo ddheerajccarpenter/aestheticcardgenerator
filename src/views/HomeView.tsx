@@ -270,7 +270,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   transform: 'rotate(-6deg)',
                   ...getCardGlowStyle(leftTemplate),
                 }}
-                className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color,transform,box-shadow] duration-200 hover:border-[var(--app-accent)] hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
+                className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color,box-shadow] duration-200 hover:border-[var(--app-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
               >
                 <LazyTemplateCard aspectRatio={getTemplateAspectRatio(leftTemplate)} eager>
                   <UnifiedCardThumbnail template={leftTemplate} isLight={theme === 'light'} className="h-full w-full pointer-events-none" />
@@ -291,7 +291,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   transform: 'rotate(5deg)',
                   ...getCardGlowStyle(rightTemplate),
                 }}
-                className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color,transform,box-shadow] duration-200 hover:border-[var(--app-accent)] hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
+                className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color,box-shadow] duration-200 hover:border-[var(--app-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
               >
                 <LazyTemplateCard aspectRatio={getTemplateAspectRatio(rightTemplate)} eager>
                   <UnifiedCardThumbnail template={rightTemplate} isLight={theme === 'light'} className="h-full w-full pointer-events-none" />
@@ -457,7 +457,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
             >
               <span
                 aria-hidden="true"
-                className="h-4 w-4 rounded border border-black/20 transition-transform duration-150 group-hover:scale-110"
+                className="h-4 w-4 rounded border border-black/20"
                 style={{ backgroundColor: pal.bg }}
               />
               <span className="whitespace-nowrap">{pal.name}</span>
