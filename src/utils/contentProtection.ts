@@ -58,7 +58,9 @@ export function installContentProtection(): () => void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
 
   const onContextMenu = (e: Event) => {
-    e.preventDefault();
+    if (!isEditableTarget(e.target)) {
+      e.preventDefault();
+    }
   };
 
   const onSelectStart = (e: Event) => {

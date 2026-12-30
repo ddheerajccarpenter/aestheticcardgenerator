@@ -463,6 +463,9 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
       {/* Command Palette (⌘K) Modal */}
       {shortcutsOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Quick search"
           className="fixed inset-0 bg-black/80 z-50 flex items-start justify-center pt-20 p-4"
           onClick={() => setShortcutsOpen(false)}
         >
@@ -492,12 +495,18 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
 
             {/* Quick Actions List */}
             <div className="p-3 flex flex-col gap-1 max-h-96 overflow-y-auto text-xs">
+              {commandQuery.trim() && matchingTemplatesInCommand.length === 0 && (
+                <div className="px-3 py-3 text-center text-xs text-[var(--app-text-muted)]">
+                  No matching cards for &ldquo;{commandQuery.trim()}&rdquo;
+                </div>
+              )}
+
               {matchingTemplatesInCommand.length > 0 && (
                 <div className="mb-2">
                   <span className="px-2 py-1 text-[13px] font-subheading font-medium text-[var(--app-text-muted)] block">
-                    Cards
+                    Cards ({matchingTemplatesInCommand.length})
                   </span>
-                  {matchingTemplatesInCommand.map((tmpl) => (
+                  {matchingTemplatesInCommand.slice(0, 12).map((tmpl) => (
                     <a
                       key={tmpl.id}
                       href={`/card/${tmpl.id}`}
@@ -650,11 +659,29 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
   );
 };
 
-// Wrap with Error Boundary so crashes render the 500 page
-const AppWithBoundary: React.FC<AppProps> = ({ initialPath = '/' }) => (
-  <ErrorBoundary>
-    <App initialPath={initialPath} />
-  </ErrorBoundary>
-);
+// Wrap with Error Boundary so crashes render the 500 page in the active theme
+const AppWithBoundary: React.FC<AppProps> = ({ initialPath = '/' }) => {
+  const [boundaryTheme, setBoundaryTheme] = useState<'dark' | 'light'>('dark');
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('aesthetic_card_studio_theme') === 'light') {
+        setBoundaryTheme('light');
+      }
+    } catch {
+      // Storage optional
+    }
+    const onSwitch = (e: Event) => {
+      const next = (e as CustomEvent<{ theme?: 'dark' | 'light' }>).detail?.theme;
+      if (next === 'light' || next === 'dark') setBoundaryTheme(next);
+    };
+    window.addEventListener('acg:theme-switched', onSwitch);
+    return () => window.removeEventListener('acg:theme-switched', onSwitch);
+  }, []);
+  return (
+    <ErrorBoundary theme={boundaryTheme}>
+      <App initialPath={initialPath} />
+    </ErrorBoundary>
+  );
+};
 
 export default AppWithBoundary;

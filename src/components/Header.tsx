@@ -75,6 +75,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMobileMenuOpen(false);
     };
@@ -91,7 +93,10 @@ export const Header: React.FC<HeaderProps> = ({
         });
       }
     }
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [mobileMenuOpen]);
 
   const handleThemeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -217,9 +222,8 @@ export const Header: React.FC<HeaderProps> = ({
 
       {mobileMenuOpen && (
         <>
-          <button
-            type="button"
-            aria-label="Close navigation menu backdrop"
+          <div
+            aria-hidden="true"
             onClick={() => setMobileMenuOpen(false)}
             className="fixed inset-x-0 bottom-0 top-[57px] z-40 bg-black/50 md:hidden"
           />

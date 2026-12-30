@@ -10,8 +10,10 @@ export const MAX_IMAGE_FILE_SIZE_BYTES = 10 * 1024 * 1024;
  */
 export const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/png',
+  'image/x-png',
   'image/jpeg',
   'image/jpg',
+  'image/pjpeg',
   'image/webp',
   'image/avif',
   'image/gif',
@@ -34,17 +36,20 @@ export function dataUrlToBlob(dataUrl: string): Blob {
   const mime = mimeMatch ? mimeMatch[1] : 'image/png';
   const isBase64 = header.includes(';base64');
 
-  if (isBase64) {
-    const binary = atob(data);
-    const len = binary.length;
-    const u8arr = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-      u8arr[i] = binary.charCodeAt(i);
+  try {
+    if (isBase64) {
+      const binary = atob(data);
+      const len = binary.length;
+      const u8arr = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        u8arr[i] = binary.charCodeAt(i);
+      }
+      return new Blob([u8arr], { type: mime });
     }
-    return new Blob([u8arr], { type: mime });
-  } else {
     const text = decodeURIComponent(data);
     return new Blob([text], { type: mime });
+  } catch {
+    return new Blob([], { type: mime });
   }
 }
 
@@ -85,17 +90,19 @@ export function validateImageMagicBytes(buffer: ArrayBuffer): { valid: boolean; 
     return { valid: true, detectedMime: 'image/webp' };
   }
 
-  // AVIF: ....ftypavif
+  // AVIF: ....ftyp followed by avif/avis/mif1/msf1 brand (rejects MP4/MOV/M4A)
   if (bytes.length >= 12) {
-    const headerStr = String.fromCharCode(...bytes.slice(4, 12));
-    if (headerStr.includes('ftyp') || headerStr.includes('avif')) {
+    const boxType = String.fromCharCode(...bytes.slice(4, 8));
+    const brand = String.fromCharCode(...bytes.slice(8, 12)).toLowerCase();
+    if (boxType === 'ftyp' && ['avif', 'avis', 'mif1', 'msf1'].includes(brand)) {
       return { valid: true, detectedMime: 'image/avif' };
     }
   }
 
-  // SVG: Starts with <svg or <?xml in UTF-8
-  const textHeader = new TextDecoder().decode(bytes.slice(0, 16)).trim().toLowerCase();
-  if (textHeader.startsWith('<svg') || textHeader.startsWith('<?xml') || textHeader.includes('<svg')) {
+  // SVG: Scan first 512 bytes so XML declarations or license comments don't falsely reject valid SVGs
+  const scanLen = Math.min(buffer.byteLength, 512);
+  const textHeader = new TextDecoder().decode(new Uint8Array(buffer.slice(0, scanLen))).trim().toLowerCase();
+  if (textHeader.startsWith('<svg') || textHeader.startsWith('<?xml') || /<svg[\s>]/i.test(textHeader)) {
     return { valid: true, detectedMime: 'image/svg+xml' };
   }
 
@@ -109,28 +116,24 @@ export function sanitizeSvgMarkup(svgText: string): string {
   if (!svgText || typeof svgText !== 'string') return '';
 
   let sanitized = svgText;
+  let prev = '';
+  let passes = 0;
 
-  // 1. Remove XML comments that might hide payloads
-  sanitized = sanitized.replace(/<!--[\s\S]*?-->/g, '');
-
-  // 2. Strip dangerous executable containers: <script>, <foreignObject>, <iframe>, <embed>, <object>
-  sanitized = sanitized.replace(/<\s*script\b[\s\S]*?<\s*\/\s*script\s*>/gi, '');
-  sanitized = sanitized.replace(/<\s*script\b[^>]*\/>/gi, '');
-  sanitized = sanitized.replace(/<\s*foreignObject\b[\s\S]*?<\s*\/\s*foreignObject\s*>/gi, '');
-  sanitized = sanitized.replace(/<\s*foreignObject\b[^>]*\/>/gi, '');
-  sanitized = sanitized.replace(/<\s*iframe\b[\s\S]*?<\s*\/\s*iframe\s*>/gi, '');
-  sanitized = sanitized.replace(/<\s*iframe\b[^>]*\/>/gi, '');
-  sanitized = sanitized.replace(/<\s*embed\b[^>]*>/gi, '');
-  sanitized = sanitized.replace(/<\s*object\b[\s\S]*?<\s*\/\s*object\s*>/gi, '');
-
-  // 3. Strip all inline DOM event handlers (onload, onerror, onclick, onmouseover, etc.)
-  sanitized = sanitized.replace(/\s+on[a-zA-Z]+\s*=\s*(["'][^"']*["']|[^\s>]+)/gi, '');
-
-  // 4. Strip javascript:, vbscript:, and data:text/html protocol attributes
-  sanitized = sanitized.replace(
-    /\s+(?:href|xlink:href|src)\s*=\s*(["'])\s*(?:javascript|vbscript|data:text\/html):[\s\S]*?\1/gi,
-    ' href=""'
-  );
+  // Iterate until fixed point so nested tags like <scr<script></script>ipt> cannot re-form
+  while (sanitized !== prev && passes < 5) {
+    prev = sanitized;
+    passes++;
+    sanitized = sanitized.replace(/<!--[\s\S]*?-->/g, '');
+    sanitized = sanitized.replace(/<\s*(script|foreignObject|iframe|object|feImage)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
+    sanitized = sanitized.replace(/<\s*(script|foreignObject|iframe|embed|object|feImage)\b[^>]*\/?>/gi, '');
+    sanitized = sanitized.replace(/<\s*style\b[^>]*>[\s\S]*?(?:@import|url\s*\(|expression\s*\()[\s\S]*?<\s*\/\s*style\s*>/gi, '');
+    sanitized = sanitized.replace(/<\s*(animate|set)\b[^>]*(?:javascript:|vbscript:|data:text\/html)[^>]*\/?>/gi, '');
+    sanitized = sanitized.replace(/\s+on[a-zA-Z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    sanitized = sanitized.replace(
+      /\s+(?:href|xlink:href|src|values)\s*=\s*(["']?)\s*(?:javascript|vbscript|data:text\/html):[\s\S]*?(?:\1|(?=\s|>))/gi,
+      ' href=""'
+    );
+  }
 
   return sanitized.trim();
 }
@@ -173,7 +176,7 @@ export async function validateAndSanitizeImageFile(file: File): Promise<Sanitize
     const rawSvg = new TextDecoder('utf-8').decode(buffer);
     const cleanedSvg = sanitizeSvgMarkup(rawSvg);
 
-    if (!cleanedSvg.includes('<svg')) {
+    if (!/<\s*svg\b/i.test(cleanedSvg)) {
       throw new Error('Invalid SVG artwork structure.');
     }
 

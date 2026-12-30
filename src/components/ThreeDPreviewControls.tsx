@@ -8,12 +8,12 @@ interface ThreeDPreviewControlsProps {
 
 export function ThreeDPreviewControls({ controllerRef, onExit }: ThreeDPreviewControlsProps) {
   const buttonClass =
-    'grid h-8 w-8 place-items-center rounded-lg text-[var(--app-text-secondary)] transition-colors hover:bg-[var(--app-surface-secondary)] hover:text-[var(--app-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] cursor-pointer';
+    'grid h-9 w-9 sm:h-8 sm:w-8 place-items-center rounded-lg text-[var(--app-text-secondary)] transition-colors hover:bg-[var(--app-surface-secondary)] hover:text-[var(--app-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] cursor-pointer';
 
   return (
     <>
-      {/* Top Left: 3D Stage Status Badge */}
-      <div className="absolute left-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-[var(--app-border-subtle)] bg-[var(--app-surface)]/95 px-3 py-1 shadow-md text-xs font-semibold text-[var(--app-text-primary)] select-none">
+      {/* Top Left: 3D Stage Status Badge (hidden on very narrow phones to avoid overlapping toolbar) */}
+      <div className="hidden sm:flex absolute left-3 top-3 z-20 items-center gap-1.5 rounded-full border border-[var(--app-border-subtle)] bg-[var(--app-surface)]/95 px-3 py-1 shadow-md text-xs font-semibold text-[var(--app-text-primary)] select-none">
         <Box className="w-3.5 h-3.5 text-[var(--app-accent)]" />
         <span>3D Stage</span>
         <span className="text-[10px] text-[var(--app-text-muted)] font-normal hidden sm:inline">• Drag to rotate</span>

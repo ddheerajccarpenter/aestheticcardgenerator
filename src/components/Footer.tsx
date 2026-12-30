@@ -16,7 +16,7 @@ export const Footer: React.FC<FooterProps> = ({ theme = 'dark' }) => {
   };
 
   return (
-    <footer className="w-full border-t border-[var(--app-border-subtle)] bg-[var(--app-surface)] text-[var(--app-text)] transition-colors duration-200 mt-16 pb-28 md:pb-8">
+    <footer className="w-full border-t border-[var(--app-border-subtle)] bg-[var(--app-surface)] text-[var(--app-text)] transition-colors duration-200 mt-16 md:pb-8">
       <div className="studio-container py-7 flex flex-col gap-5">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5 pb-5 border-b border-[var(--app-border-subtle)]">
           <a href="/" className="font-brand text-base font-medium tracking-tight text-[var(--app-text)] hover:text-[var(--app-accent)] transition-colors min-h-[44px] inline-flex items-center">

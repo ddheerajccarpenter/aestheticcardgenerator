@@ -128,13 +128,33 @@ export function createThreeCardPreviewScene(
   controls.update();
 
   let isVisible = !document.hidden;
+  let isContextLost = false;
   let isLoopRunning = false;
   let animId = 0;
 
-  const renderFrame = () => renderer.render(scene, camera);
+  const onContextLost = (event: Event) => {
+    event.preventDefault();
+    isContextLost = true;
+    if (animId) {
+      cancelAnimationFrame(animId);
+      animId = 0;
+      isLoopRunning = false;
+    }
+  };
+  const onContextRestored = () => {
+    isContextLost = false;
+    cardTexture.needsUpdate = true;
+    wakeRenderLoop();
+  };
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+  renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
+
+  const renderFrame = () => {
+    if (!isContextLost) renderer.render(scene, camera);
+  };
 
   const tick = () => {
-    if (!isVisible) {
+    if (!isVisible || isContextLost) {
       isLoopRunning = false;
       animId = 0;
       return;
@@ -205,6 +225,7 @@ export function createThreeCardPreviewScene(
   document.addEventListener('visibilitychange', onVisibilityChange);
 
   const updateTexture = (newCanvas: HTMLCanvasElement, newSurfaceId?: string) => {
+    if (isContextLost) return;
     cardTexture.image = newCanvas;
     cardTexture.needsUpdate = true;
     if (newSurfaceId) {
@@ -247,6 +268,8 @@ export function createThreeCardPreviewScene(
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       controls.removeEventListener('change', wakeRenderLoop);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored, false);
       controls.dispose();
       if (animId) cancelAnimationFrame(animId);
       geometry.dispose();

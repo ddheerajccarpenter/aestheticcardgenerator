@@ -63,9 +63,17 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
   }, []);
   const [selectedForCompare, setSelectedForCompare] = useState<CardTemplate[]>([]);
   const [comparisonModalOpen, setComparisonModalOpen] = useState(false);
+  const [compareNotice, setCompareNotice] = useState<string | null>(null);
   const [ambientEnabled, setAmbientEnabledState] = useState<boolean>(() => getAmbientState().enabled);
   const headerRef = useRef<HTMLElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
 
   const toggleAmbient = () => {
     const next = !ambientEnabled;
@@ -81,6 +89,10 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
         return prev.filter((t) => t.id !== tmpl.id);
       }
       if (prev.length >= 4) {
+        const replaced = prev[0].title;
+        setCompareNotice(`Replaced "${replaced}" (max 4).`);
+        if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+        noticeTimerRef.current = setTimeout(() => setCompareNotice(null), 3000);
         return [prev[1], prev[2], prev[3], tmpl];
       }
       return [...prev, tmpl];
@@ -389,6 +401,16 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
 
         <AdSlot slotId="templates-bottom-slot" format="horizontal" />
       </div>
+
+      {compareNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-3.5 py-2 text-xs font-medium text-[var(--app-text-primary)] shadow-lg"
+        >
+          {compareNotice}
+        </div>
+      )}
 
       <TemplateComparisonDock
         selectedTemplates={selectedForCompare}

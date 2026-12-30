@@ -66,6 +66,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
   const catNavRef = useRef<HTMLElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const dragStartXRef = useRef<number | null>(null);
+  const dragOffsetRef = useRef(0);
   const didSwipeRef = useRef(false);
 
   const heroTemplates = useMemo(() => PRESET_TEMPLATES.slice(0, 4), []);
@@ -304,25 +305,34 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                 onPointerDown={(e) => {
                   if (e.button !== 0) return;
                   dragStartXRef.current = e.clientX;
+                  dragOffsetRef.current = 0;
                   didSwipeRef.current = false;
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
                 }}
                 onPointerMove={(e) => {
-                  if (dragStartXRef.current === null || isReducedMotion()) return;
-                  const delta = Math.max(-64, Math.min(64, e.clientX - dragStartXRef.current));
-                  if (Math.abs(delta) > 8) didSwipeRef.current = true;
-                  setDragOffsetX(delta);
-                }}
-                onPointerUp={() => {
                   if (dragStartXRef.current === null) return;
-                  const delta = dragOffsetX;
+                  const raw = e.clientX - dragStartXRef.current;
+                  const delta = Math.max(-64, Math.min(64, raw));
+                  dragOffsetRef.current = delta;
+                  if (Math.abs(raw) > 12) didSwipeRef.current = true;
+                  if (!isReducedMotion()) setDragOffsetX(delta);
+                }}
+                onPointerUp={(e) => {
+                  if (dragStartXRef.current === null) return;
+                  const delta = dragOffsetRef.current;
                   dragStartXRef.current = null;
+                  dragOffsetRef.current = 0;
                   setDragOffsetX(0);
+                  e.currentTarget.releasePointerCapture?.(e.pointerId);
                   if (delta < -38) cycleHeroCard(activeHeroIdx + 1, 1);
                   else if (delta > 38) cycleHeroCard(activeHeroIdx - 1, -1);
                 }}
-                onPointerCancel={() => {
+                onPointerCancel={(e) => {
                   dragStartXRef.current = null;
+                  dragOffsetRef.current = 0;
+                  didSwipeRef.current = false;
                   setDragOffsetX(0);
+                  e.currentTarget.releasePointerCapture?.(e.pointerId);
                 }}
                 style={{
                   width: getStageInnerWidth(getTemplateAspectRatio(frontTemplate)),
@@ -361,7 +371,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
               onPointerMove={handleMagneticPointerMove}
               onPointerLeave={handleMagneticPointerLeave}
               aria-label="Previous featured card"
-              className="btn-magnetic inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] hover:bg-[var(--app-surface-secondary)] cursor-pointer"
+              className="btn-magnetic inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] hover:bg-[var(--app-surface-secondary)] cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -388,7 +398,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
               onPointerMove={handleMagneticPointerMove}
               onPointerLeave={handleMagneticPointerLeave}
               aria-label="Next featured card"
-              className="btn-magnetic inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] hover:bg-[var(--app-surface-secondary)] cursor-pointer"
+              className="btn-magnetic inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] hover:bg-[var(--app-surface-secondary)] cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -399,7 +409,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
               onPointerLeave={handleMagneticPointerLeave}
               aria-label="Cycle featured card"
               title="Next preview card"
-              className="btn-magnetic inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--app-text-secondary)] hover:text-[var(--app-accent)] hover:bg-[var(--app-surface-secondary)] cursor-pointer"
+              className="btn-magnetic inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--app-text-secondary)] hover:text-[var(--app-accent)] hover:bg-[var(--app-surface-secondary)] cursor-pointer"
             >
               <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -408,11 +418,11 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
       </section>
 
       {/* Interactive Paper Palette Strip */}
-      <section aria-label="Paper palettes" className="border-b border-[var(--app-border-subtle)] py-4 sm:py-5">
+      <section aria-label="Paper palettes" className="relative border-b border-[var(--app-border-subtle)] py-4 sm:py-5">
         <div
           ref={swatchStripRef}
           onMouseLeave={() => setActiveSwatchId(null)}
-          className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none"
+          className="flex items-center gap-2 overflow-x-auto pb-1 pr-8 scrollbar-none"
         >
           {HERO_SWATCHES.map((pal) => (
             <a
@@ -450,6 +460,10 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
             </a>
           ))}
         </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[var(--app-bg)] to-transparent"
+        />
       </section>
 
       <section aria-labelledby="gallery-heading" className="pt-8 sm:pt-12">
@@ -542,6 +556,26 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
               </button>
             </div>
           </div>
+
+          {!searchOpen && (searchQuery.trim() !== '' || quickTopic !== 'all') && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--app-border-subtle)] pt-3 text-xs text-[var(--app-text-secondary)]">
+              <span className="tabular-nums">
+                Showing {filteredCards.length} filtered designs
+                {quickTopic !== 'all' ? ` · ${quickTopic === 'id' ? 'ID Pass' : quickTopic}` : ''}
+                {searchQuery.trim() ? ` · “${searchQuery.trim()}”` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setQuickTopic('all');
+                }}
+                className="font-medium text-[var(--app-accent)] underline underline-offset-4 cursor-pointer"
+              >
+                Clear filter
+              </button>
+            </div>
+          )}
 
           <div className="search-drawer-grid" data-open={searchOpen ? 'true' : 'false'}>
             <div className="search-drawer-inner">
@@ -643,6 +677,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
 
                 <a
                   href={`/card/${card.id}`}
+                  title={card.title}
                   className="mt-3 block truncate text-[15px] font-medium text-[var(--app-text-primary)] group-hover:text-[var(--app-accent)] transition-colors"
                 >
                   {card.title}

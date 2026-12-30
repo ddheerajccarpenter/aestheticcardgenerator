@@ -1,5 +1,7 @@
 // src/engines/canvasPhotoOperations.ts
 
+import { validateAndSanitizeImageFile } from '../services/imageSecurity';
+
 export interface CanvasImageLayer {
   id: string;
   type: 'image';
@@ -19,8 +21,17 @@ export interface CanvasImageLayer {
   zIndex: number;
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Failed to encode processed image.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
- * BUG FIX: Replaces the photo of an existing image layer IN-PLACE while preserving
+ * Replaces the photo of an existing image layer IN-PLACE while preserving
  * all template coordinates, dimensions, rotation, mask, and z-index.
  */
 export async function replaceLayerPhotoInPlace(
@@ -28,31 +39,29 @@ export async function replaceLayerPhotoInPlace(
   targetLayerId: string,
   newFile: File
 ): Promise<CanvasImageLayer[]> {
-  const objectUrl = URL.createObjectURL(newFile);
-  const img = await loadImageElement(objectUrl);
+  const sanitized = await validateAndSanitizeImageFile(newFile);
+  const img = await loadImageElement(sanitized.safeDataUrl);
 
   return layers.map((layer) => {
     if (layer.id !== targetLayerId) return layer;
     return {
       ...layer,
-      src: objectUrl,
+      src: sanitized.safeDataUrl,
       imageElement: img,
-      naturalWidth: img.naturalWidth || img.width,
-      naturalHeight: img.naturalHeight || img.height,
-      // Explicitly preserve x, y, width, height, rotation, clipMask, filterPreset, zIndex
+      naturalWidth: sanitized.width,
+      naturalHeight: sanitized.height,
     };
   });
 }
 
 /**
- * OFFLINE BACKGROUND REMOVAL:
- * Runs 100% locally in the browser using WebAssembly / WebGPU segmentation.
- * Falls back to high-pass edge threshold alpha matte if model assets cannot be reached offline.
+ * Runs background removal locally via WASM/WebGPU segmentation and returns a persistent PNG data URL
+ * so drafts survive page reloads. Falls back to corner-chroma alpha matte if model assets cannot load.
  */
 export async function removeLayerBackgroundOffline(
   src: string,
   onProgress?: (percent: number) => void
-): Promise<{ updatedSrc: string; updatedImg: HTMLImageElement }> {
+): Promise<{ updatedSrc: string; updatedImg: HTMLImageElement; usedFallback: boolean }> {
   try {
     const { removeBackground } = await import('@imgly/background-removal');
     const resultBlob = await removeBackground(src, {
@@ -65,16 +74,15 @@ export async function removeLayerBackgroundOffline(
       },
     });
 
-    const updatedSrc = URL.createObjectURL(resultBlob);
+    const updatedSrc = await blobToDataUrl(resultBlob);
     const updatedImg = await loadImageElement(updatedSrc);
-    return { updatedSrc, updatedImg };
+    return { updatedSrc, updatedImg, usedFallback: false };
   } catch (err) {
     console.warn('WASM background removal failed, using client-side edge chroma fallback:', err);
-    // Client-side fallback: isolate background color and threshold alpha
     const fallbackBlob = await localCanvasChromaRemove(src);
-    const updatedSrc = URL.createObjectURL(fallbackBlob);
+    const updatedSrc = await blobToDataUrl(fallbackBlob);
     const updatedImg = await loadImageElement(updatedSrc);
-    return { updatedSrc, updatedImg };
+    return { updatedSrc, updatedImg, usedFallback: true };
   }
 }
 
@@ -94,13 +102,22 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
 async function localCanvasChromaRemove(src: string): Promise<Blob> {
   const img = await loadImageElement(src);
   const canvas = document.createElement('canvas');
-  canvas.width = img.naturalWidth || img.width;
-  canvas.height = img.naturalHeight || img.height;
+  const maxDim = 2048;
+  const nw = img.naturalWidth || img.width;
+  const nh = img.naturalHeight || img.height;
+  const scale = Math.min(1, maxDim / Math.max(nw, nh));
+  canvas.width = Math.max(1, Math.round(nw * scale));
+  canvas.height = Math.max(1, Math.round(nh * scale));
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D context failed');
 
-  ctx.drawImage(img, 0, 0);
-  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  let imgData: ImageData;
+  try {
+    imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  } catch {
+    throw new Error('This external photo blocks background removal. Upload the image file directly instead.');
+  }
   const data = imgData.data;
 
   // Sample corner background color
@@ -123,6 +140,8 @@ async function localCanvasChromaRemove(src: string): Promise<Blob> {
   ctx.putImageData(imgData, 0, 0);
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
+      canvas.width = 0;
+      canvas.height = 0;
       if (blob) resolve(blob);
       else reject(new Error('Failed to encode fallback PNG'));
     }, 'image/png');

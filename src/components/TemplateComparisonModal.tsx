@@ -37,6 +37,9 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="compare-modal-title"
       className="fixed inset-0 z-50 bg-black/85 flex flex-col p-3 sm:p-6 md:p-8 overflow-y-auto"
       onClick={onClose}
     >
@@ -48,7 +51,7 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
           <div className="flex items-center gap-3">
             <SquareDuotoneIcon name="compare" size="md" />
             <div>
-              <h2 className="text-lg md:text-xl font-semibold tracking-tight font-heading">
+              <h2 id="compare-modal-title" className="text-lg md:text-xl font-semibold tracking-tight font-heading">
                 Compare ({templates.length})
               </h2>
             </div>
@@ -135,7 +138,9 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
                   </div>
                   <div className="flex items-center justify-between text-[13px] text-[var(--app-text-muted)]">
                     <span>{tmpl.categoryLabel}</span>
-                    <span className="font-mono">{tmpl.surfaceFinish || 'Cotton'}</span>
+                    <span className="font-mono">
+                      {tmpl.canvasDoc?.objects.length ? 'Fixed layout' : tmpl.surfaceFinish || 'Cotton'}
+                    </span>
                   </div>
 
                   <button

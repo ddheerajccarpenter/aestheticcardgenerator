@@ -38,15 +38,30 @@ export async function saveProjectLocally(project: SavedProject): Promise<void> {
     throw new Error('Invalid project structure');
   }
 
+  const sanitizedData =
+    project.type === 'canvas'
+      ? sanitizeAndValidateCanvasDocument(project.data)
+      : sanitizeAndValidateCardState(project.data);
+  if (!sanitizedData) {
+    throw new Error('Project data is invalid and could not be saved.');
+  }
+
+  const rawPreview =
+    typeof project.previewDataUrl === 'string' &&
+    project.previewDataUrl.startsWith('data:image/') &&
+    !project.previewDataUrl.toLowerCase().startsWith('data:image/svg+xml;base64,')
+      ? project.previewDataUrl
+      : undefined;
+
   // Sanitize project payload before writing to persistent storage
   const sanitizedProject: SavedProject = {
     id: typeof project.id === 'string' ? project.id.slice(0, 100) : `project_${Date.now()}`,
-    title: typeof project.title === 'string' ? project.title.slice(0, 200).replace(/[<>]/g, '') : 'Untitled Project',
+    title: typeof project.title === 'string' ? project.title.slice(0, 200).replace(/<\/?[a-zA-Z][^>]*>/g, '').trim() || 'Untitled Project' : 'Untitled Project',
     type: project.type === 'canvas' ? 'canvas' : 'card',
     aspectRatio: typeof project.aspectRatio === 'string' ? project.aspectRatio.slice(0, 20) : '1:1',
-    previewDataUrl: typeof project.previewDataUrl === 'string' && project.previewDataUrl.startsWith('data:image/') ? project.previewDataUrl : undefined,
+    previewDataUrl: rawPreview,
     updatedAt: typeof project.updatedAt === 'number' && Number.isFinite(project.updatedAt) ? project.updatedAt : Date.now(),
-    data: project.type === 'canvas' ? sanitizeAndValidateCanvasDocument(project.data) : sanitizeAndValidateCardState(project.data),
+    data: sanitizedData,
   };
 
   const db = await openProjectsDB();
@@ -54,9 +69,13 @@ export async function saveProjectLocally(project: SavedProject): Promise<void> {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
     const req = store.put(sanitizedProject);
-    req.onsuccess = () => resolve();
+    req.onsuccess = () => {
+      db.close();
+      resolve();
+    };
     req.onerror = () => {
       const err = req.error;
+      db.close();
       const isQuota = err?.name === 'QuotaExceededError';
       if (isQuota) {
         reject(new Error('IndexedDB storage quota reached. Please delete old projects to free space.'));
@@ -76,16 +95,23 @@ export async function loadAllProjectsLocally(): Promise<SavedProject[]> {
       const req = store.getAll();
       req.onsuccess = () => {
         const rawResults: SavedProject[] = req.result || [];
+        db.close();
         const validated: SavedProject[] = [];
 
         for (const p of rawResults) {
-          if (!p || typeof p !== 'object' || !p.id) continue;
+          if (!p || typeof p !== 'object' || !p.id || !p.data) continue;
+          const safePreview =
+            typeof p.previewDataUrl === 'string' &&
+            p.previewDataUrl.startsWith('data:image/') &&
+            !p.previewDataUrl.toLowerCase().startsWith('data:image/svg+xml;base64,')
+              ? p.previewDataUrl
+              : undefined;
           validated.push({
             id: String(p.id).slice(0, 100),
             title: String(p.title || 'Untitled Project').slice(0, 200),
             type: p.type === 'canvas' ? 'canvas' : 'card',
             aspectRatio: String(p.aspectRatio || '1:1'),
-            previewDataUrl: p.previewDataUrl,
+            previewDataUrl: safePreview,
             updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : 0,
             data: p.data,
           });
@@ -94,7 +120,10 @@ export async function loadAllProjectsLocally(): Promise<SavedProject[]> {
         const sorted = validated.sort((a, b) => b.updatedAt - a.updatedAt);
         resolve(sorted);
       };
-      req.onerror = () => reject(req.error);
+      req.onerror = () => {
+        db.close();
+        reject(req.error);
+      };
     });
   } catch {
     return [];
@@ -107,7 +136,13 @@ export async function deleteProjectLocally(id: string): Promise<void> {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
     const req = store.delete(id);
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      db.close();
+      resolve();
+    };
+    req.onerror = () => {
+      db.close();
+      reject(req.error);
+    };
   });
 }

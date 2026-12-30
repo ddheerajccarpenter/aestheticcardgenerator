@@ -9,7 +9,7 @@ export const ACG_STORAGE_KEYS = {
   CARD_DRAFT: 'aesthetic_card_studio_draft_v1',
   RECYCLED_CLIPS: 'aesthetic_recycled_clips',
   AMBIENT_ENABLED: 'acg_ambient_enabled',
-  THEME_PREFERENCE: 'acg_theme_preference',
+  THEME_PREFERENCE: 'aesthetic_card_studio_theme',
   HERO_QUOTE_SESSION: 'aesthetic_card_studio_hero_quote',
 } as const;
 

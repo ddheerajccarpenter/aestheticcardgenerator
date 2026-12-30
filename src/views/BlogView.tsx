@@ -302,7 +302,7 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
         )}
 
         {/* Article Body Content */}
-        <main className="flex flex-col gap-10 leading-relaxed text-sm md:text-base font-body">
+        <article className="flex flex-col gap-10 leading-relaxed text-sm md:text-base font-body">
           {blog.sections.map((section, idx) => (
             <section key={idx} className="flex flex-col gap-4">
               <h2 className="font-heading text-xl md:text-2xl font-semibold tracking-tight text-[var(--app-text)]">
@@ -348,7 +348,7 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
               )}
             </section>
           ))}
-        </main>
+        </article>
 
         {/* Author Bio Box */}
         <section className="studio-panel p-6 rounded-2xl flex items-center gap-4">

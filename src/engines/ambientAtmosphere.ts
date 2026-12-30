@@ -1,6 +1,8 @@
 // src/engines/ambientAtmosphere.ts
 // ACG Ambient Atmosphere Engine — Scroll-Reactive Diffuse Lighting
 
+import { safeLocalStorageGet, safeLocalStorageSet } from '../services/storageManager';
+
 export interface AmbientTones {
   primary: string; // Hex or CSS color
   secondary: string;
@@ -102,7 +104,7 @@ const listeners = new Set<AmbientListener>();
 let currentTones: AmbientTones = DEFAULT_DARK_AMBIENT;
 let isEnabled: boolean = (() => {
   if (typeof window === 'undefined') return true;
-  const saved = localStorage.getItem(AMBIENT_STORAGE_KEY);
+  const saved = safeLocalStorageGet(AMBIENT_STORAGE_KEY);
   return saved === null ? true : saved === 'true';
 })();
 
@@ -113,7 +115,7 @@ export function getAmbientState(): { tones: AmbientTones; enabled: boolean } {
 export function setAmbientEnabled(enabled: boolean): void {
   isEnabled = enabled;
   if (typeof window !== 'undefined') {
-    localStorage.setItem(AMBIENT_STORAGE_KEY, String(enabled));
+    safeLocalStorageSet(AMBIENT_STORAGE_KEY, String(enabled));
   }
   notify();
 }

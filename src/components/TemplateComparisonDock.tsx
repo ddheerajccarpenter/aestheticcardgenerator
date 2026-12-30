@@ -42,7 +42,7 @@ export const TemplateComparisonDock: React.FC<TemplateComparisonDockProps> = ({
               <span className="truncate max-w-[70px] sm:max-w-[90px]">{tmpl.title}</span>
               <button
                 onClick={() => onRemoveTemplate(tmpl.id)}
-                className="hover:text-red-400 cursor-pointer ml-0.5 text-xs text-[var(--app-text-muted)]"
+                className="min-h-[28px] min-w-[24px] inline-flex items-center justify-center hover:text-red-400 cursor-pointer ml-0.5 text-sm leading-none text-[var(--app-text-muted)]"
                 title="Remove from comparison"
                 aria-label={`Remove ${tmpl.title} from comparison`}
               >

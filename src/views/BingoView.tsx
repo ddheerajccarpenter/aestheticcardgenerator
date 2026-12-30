@@ -100,6 +100,10 @@ export const BingoView: React.FC<BingoViewProps> = () => {
   const handleExportPng = async () => {
     if (!cardRef.current || exporting) return;
     setExporting(true);
+    if (editMode) {
+      setEditMode(false);
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve())));
+    }
     setStatusMsg('Exporting...');
     try {
       if (typeof document !== 'undefined' && document.fonts?.ready) {
@@ -110,8 +114,9 @@ export const BingoView: React.FC<BingoViewProps> = () => {
       const blob = dataUrlToBlob(dataUrl);
       triggerBrandedBlobDownload(blob, getBrandedExportFilename('png', '2d'));
       setStatusMsg('Exported PNG');
-    } catch {
-      setStatusMsg('Export failed.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setStatusMsg(msg.includes('tainted') || msg.includes('CORS') ? 'Export blocked by image permissions.' : 'Export failed. Please try again.');
     } finally {
       setExporting(false);
     }
@@ -285,11 +290,11 @@ export const BingoView: React.FC<BingoViewProps> = () => {
             className="w-full max-w-[560px] rounded-2xl border-2 p-4 sm:p-6 shadow-xl transition-colors duration-300"
           >
             <div className="flex items-baseline justify-between gap-2 pb-3 border-b" style={{ borderColor: palette.border }}>
-              <div>
-                <h2 className="font-heading text-xl sm:text-2xl font-medium tracking-tight leading-none">
+              <div className="min-w-0">
+                <h2 className="font-heading text-xl sm:text-2xl font-medium tracking-tight leading-none break-words">
                   {title || 'Bingo'}
                 </h2>
-                <p className="mt-1 font-mono text-[11px] opacity-75">
+                <p className="mt-1 font-mono text-[11px] opacity-75 break-words">
                   {subtitle || activeKind.label}
                 </p>
               </div>
@@ -323,6 +328,7 @@ export const BingoView: React.FC<BingoViewProps> = () => {
                       key={idx}
                       data-bingo-cell
                       aria-label={`Square ${idx + 1}`}
+                      maxLength={60}
                       value={cellText}
                       onChange={(e) => updateCellText(idx, e.target.value)}
                       rows={2}
@@ -343,6 +349,7 @@ export const BingoView: React.FC<BingoViewProps> = () => {
                     type="button"
                     aria-pressed={isStamped}
                     aria-label={`${cellText}${isStamped ? ', stamped' : ''}`}
+                    title={cellText}
                     onClick={(e) => toggleCellMark(idx, e.currentTarget)}
                     style={{
                       backgroundColor: isStamped ? palette.stampBg : palette.cellBg,
@@ -355,7 +362,7 @@ export const BingoView: React.FC<BingoViewProps> = () => {
                         : 'text-[10px] sm:text-xs font-medium leading-tight'
                     } ${isCenter ? 'font-semibold' : ''}`}
                   >
-                    <span className="break-words overflow-hidden line-clamp-3">
+                    <span className="break-words py-0.5 line-clamp-3">
                       {cellText}
                     </span>
                   </button>

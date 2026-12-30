@@ -362,6 +362,23 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
     }, 2400);
   };
 
+  useEffect(() => {
+    if (!aspectMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest?.('[data-aspect-menu]')) setAspectMenuOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAspectMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [aspectMenuOpen]);
+
   // 3D Scene setup
   useEffect(() => {
     if (!is3DMode || !threeMountRef.current || !cardRef.current) {
@@ -376,7 +393,13 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
     const timer = setTimeout(async () => {
       if (!cardRef.current) return;
       const docText = `${quote}${author}${tag}${idName}${idRole}${idClearance}`;
-      const fontEmbedCSS = await buildSafeFontEmbedCSS(customFonts, undefined, docText);
+      let fontEmbedCSS = '';
+      try {
+        fontEmbedCSS = await buildSafeFontEmbedCSS(customFonts, undefined, docText);
+      } catch {
+        fontEmbedCSS = '';
+      }
+      if (!isMounted || !cardRef.current) return;
       toPng(cardRef.current, { pixelRatio: 1.5, fontEmbedCSS }).then((dataUrl) => {
         if (!isMounted) return;
         const img = new Image();
@@ -431,6 +454,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
     fontFamily,
     fontSize,
     textAlign,
+    customFonts,
   ]);
 
   useEffect(() => {
@@ -443,18 +467,22 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
   }, []);
 
   // Copy text or card
-  const handleCopy = () => {
+  const handleCopy = async () => {
     const textToCopy =
       mode === 'quote'
-        ? `${quote}\n— ${author}`
+        ? (author.trim() ? `${quote}\n— ${author}` : quote)
         : `${idName} • ${idRole} • ${idClearance}`;
-    navigator.clipboard.writeText(textToCopy);
-    setCopied(true);
-    showToast('Copied text to clipboard');
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setCopied(true);
+      showToast('Copied text to clipboard');
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      showToast('Clipboard blocked. Select and copy manually.');
+    }
   };
 
-  // Export 2x Retina PNG
+  // Export high-res PNG (scaled to ~1080px minimum width even on phones)
   const handleExport = async () => {
     if (!cardRef.current) return;
     setIsExporting(true);
@@ -462,10 +490,12 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
       if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
         await document.fonts.ready;
       }
+      const rect = cardRef.current.getBoundingClientRect();
+      const pixelRatio = Math.max(2, Math.min(6, Math.round(1080 / Math.max(1, rect.width))));
       const docText = `${quote}${author}${tag}${idName}${idRole}${idClearance}`;
       const fontEmbedCSS = await buildSafeFontEmbedCSS(customFonts, undefined, docText);
       const dataUrl = await toPng(cardRef.current, {
-        pixelRatio: 2,
+        pixelRatio,
         cacheBust: true,
         fontEmbedCSS,
       });
@@ -533,18 +563,18 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
   const getAspectDimensions = () => {
     switch (aspectRatio) {
       case '8:5':
-        return 'aspect-[8/5] max-w-[560px] max-h-[38vh] md:max-h-[68vh]';
+        return 'aspect-[8/5] max-w-[560px] max-h-full md:max-h-[68vh]';
       case '16:9':
-        return 'aspect-video max-w-[620px] max-h-[38vh] md:max-h-[68vh]';
+        return 'aspect-video max-w-[620px] max-h-full md:max-h-[68vh]';
       case '1:1':
-        return 'aspect-square max-w-[420px] max-h-[38vh] md:max-h-[68vh]';
+        return 'aspect-square max-w-[420px] max-h-full md:max-h-[68vh]';
       case '2:3':
-        return 'aspect-[2/3] max-w-[320px] max-h-[38vh] md:max-h-[72vh]';
+        return 'aspect-[2/3] max-w-[320px] max-h-full md:max-h-[72vh]';
       case '9:16':
-        return 'aspect-[9/16] max-w-[280px] max-h-[38vh] md:max-h-[72vh]';
+        return 'aspect-[9/16] max-w-[280px] max-h-full md:max-h-[72vh]';
       case '4:5':
       default:
-        return 'aspect-[4/5] max-w-[360px] max-h-[38vh] md:max-h-[70vh]';
+        return 'aspect-[4/5] max-w-[360px] max-h-full md:max-h-[70vh]';
     }
   };
 
@@ -622,7 +652,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
           </div>
 
           {/* Format Selector: Mobile dropdown */}
-          <div className="relative lg:hidden">
+          <div className="relative lg:hidden" data-aspect-menu>
             <button
               onClick={() => setAspectMenuOpen(!aspectMenuOpen)}
               className="h-8 px-2 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] text-xs font-mono flex items-center gap-1 cursor-pointer text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]"
@@ -771,7 +801,14 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                         style={{
                           textAlign,
                           fontFamily: fontFamily.startsWith('Custom_') ? fontFamily : undefined,
-                          fontSize: `${quote.length > 180 ? Math.max(13, Math.floor(fontSize * Math.sqrt(180 / quote.length))) : fontSize}px`,
+                          fontSize: `${(() => {
+                            const lineCount = quote.split('\n').length;
+                            const isNarrow = aspectRatio === '9:16' || aspectRatio === '2:3';
+                            const effectiveLen = quote.length + Math.max(0, lineCount - 1) * 40 + (isNarrow ? 60 : 0);
+                            return effectiveLen > 140
+                              ? Math.max(12, Math.floor(fontSize * Math.sqrt(140 / effectiveLen)))
+                              : fontSize;
+                          })()}px`,
                         }}
                       >
                         {quote}
@@ -781,8 +818,12 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     {/* Footer Attribution */}
                     <div className="pt-2 sm:pt-2.5 border-t border-current/15 flex items-center justify-between gap-2 relative z-10 shrink-0">
                       <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                        <span className="opacity-50 text-xs shrink-0">—</span>
-                        <span className="text-[11px] sm:text-xs font-semibold opacity-90 leading-tight break-words">{author}</span>
+                        {author.trim() && (
+                          <>
+                            <span className="opacity-50 text-xs shrink-0">—</span>
+                            <span className="text-[11px] sm:text-xs font-semibold opacity-90 leading-tight break-words">{author}</span>
+                          </>
+                        )}
                       </div>
                       <span className="text-[9px] font-mono opacity-50 uppercase tracking-widest shrink-0 whitespace-nowrap">
                         {currentPalette.badge || currentPalette.name}
@@ -809,6 +850,9 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                           src={avatar}
                           alt="ID Portrait"
                           className="w-full h-full object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
                         />
                       </div>
 
@@ -951,6 +995,10 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     <button
                       type="button"
                       onClick={async () => {
+                        if (typeof window === 'undefined' || !('EyeDropper' in window)) {
+                          showToast('Eyedropper is not supported in this browser.');
+                          return;
+                        }
                         const picked = await pickColorWithEyedropper();
                         if (picked) {
                           setTemplatePalette({
@@ -1005,7 +1053,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                   {/* Quote Text */}
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-mono uppercase tracking-wider text-[var(--app-text-secondary)] font-semibold">
+                      <label htmlFor="creator-quote-body" className="text-[11px] font-mono uppercase tracking-wider text-[var(--app-text-secondary)] font-semibold">
                         Quote Body
                       </label>
                       <div className="flex items-center gap-2">
@@ -1027,6 +1075,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                       </div>
                     </div>
                     <textarea
+                      id="creator-quote-body"
                       value={quote}
                       onChange={(e) => setQuote(e.target.value)}
                       rows={3}
@@ -1037,10 +1086,11 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
 
                   {/* Author */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[11px] font-mono uppercase tracking-wider text-[var(--app-text-secondary)] font-semibold">
+                    <label htmlFor="creator-author" className="text-[11px] font-mono uppercase tracking-wider text-[var(--app-text-secondary)] font-semibold">
                       Author / Source
                     </label>
                     <input
+                      id="creator-author"
                       type="text"
                       value={author}
                       onChange={(e) => setAuthor(e.target.value)}
@@ -1051,10 +1101,11 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
 
                   {/* Header Tag */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-[var(--app-text-secondary)]">
+                    <label htmlFor="creator-header-tag" className="text-xs font-medium text-[var(--app-text-secondary)]">
                       Header tag
                     </label>
                     <input
+                      id="creator-header-tag"
                       type="text"
                       value={tag}
                       onChange={(e) => setTag(e.target.value)}
@@ -1067,10 +1118,11 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                 <div className="flex flex-col gap-4">
                   {/* ID Name */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-[var(--app-text-secondary)]">
+                    <label htmlFor="creator-id-name" className="text-xs font-medium text-[var(--app-text-secondary)]">
                       Full name
                     </label>
                     <input
+                      id="creator-id-name"
                       type="text"
                       value={idName}
                       onChange={(e) => setIdName(e.target.value)}
@@ -1081,10 +1133,11 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
 
                   {/* ID Role */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-[var(--app-text-secondary)]">
+                    <label htmlFor="creator-id-role" className="text-xs font-medium text-[var(--app-text-secondary)]">
                       Role / Title
                     </label>
                     <input
+                      id="creator-id-role"
                       type="text"
                       value={idRole}
                       onChange={(e) => setIdRole(e.target.value)}
@@ -1095,10 +1148,11 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
 
                   {/* Clearance / Status */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-[var(--app-text-secondary)]">
+                    <label htmlFor="creator-id-clearance" className="text-xs font-medium text-[var(--app-text-secondary)]">
                       Clearance / Access
                     </label>
                     <input
+                      id="creator-id-clearance"
                       type="text"
                       value={idClearance}
                       onChange={(e) => setIdClearance(e.target.value)}

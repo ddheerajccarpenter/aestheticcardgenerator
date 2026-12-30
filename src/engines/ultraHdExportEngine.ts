@@ -11,15 +11,20 @@ export const TIER_LONG_EDGE: Record<ExportResolutionTier, number> = {
 
 let cachedMaxDim: number | null = null;
 
+export const MAX_SAFE_CANVAS_AREA = 16_777_216; // Safari iOS safe canvas pixel ceiling (~4096x4096)
+
 export function detectMaxCanvasDimension(): number {
   if (cachedMaxDim !== null) return cachedMaxDim;
-  const testSizes = [16384, 12288, 8192, 4096];
+  const isIOS = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const testSizes = isIOS ? [4096, 3072, 2048] : [8192, 4096];
   for (const size of testSizes) {
     try {
       const c = document.createElement('canvas');
       c.width = size;
-      c.height = 64;
+      c.height = size;
       const ctx = c.getContext('2d');
+      c.width = 0;
+      c.height = 0;
       if (ctx) {
         cachedMaxDim = size;
         return size;
@@ -55,10 +60,13 @@ export async function exportPureCardUltraHD(
 
   // 2. Check hardware max canvas dimension so 16K never crashes mobile/laptop GPUs
   const maxSafeDim = detectMaxCanvasDimension();
+  const maxSafeArea = Math.min(maxSafeDim * maxSafeDim, MAX_SAFE_CANVAS_AREA * 4);
+  const areaScale = Math.sqrt(maxSafeArea / Math.max(1, logicalWidth * logicalHeight));
   const safeScale = Math.min(
     desiredScale,
     maxSafeDim / logicalWidth,
-    maxSafeDim / logicalHeight
+    maxSafeDim / logicalHeight,
+    areaScale
   );
 
   const exportWidth = Math.round(logicalWidth * safeScale);
@@ -90,6 +98,8 @@ export async function exportPureCardUltraHD(
   return new Promise<Blob>((resolve, reject) => {
     offscreen.toBlob(
       (blob) => {
+        offscreen.width = 0;
+        offscreen.height = 0;
         if (blob) resolve(blob);
         else reject(new Error('Canvas encoding failed at target resolution.'));
       },

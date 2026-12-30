@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --color-slate-50: var(--color-stone-50);
@@ -100,17 +101,6 @@
   --color-sky-800: var(--color-stone-800);
   --color-sky-900: var(--color-stone-900);
   --color-sky-950: var(--color-stone-950);
-  --color-emerald-50: var(--color-stone-50);
-  --color-emerald-100: var(--color-stone-100);
-  --color-emerald-200: var(--color-stone-200);
-  --color-emerald-300: var(--color-stone-300);
-  --color-emerald-400: var(--color-stone-400);
-  --color-emerald-500: var(--color-stone-500);
-  --color-emerald-600: var(--color-stone-600);
-  --color-emerald-700: var(--color-stone-700);
-  --color-emerald-800: var(--color-stone-800);
-  --color-emerald-900: var(--color-stone-900);
-  --color-emerald-950: var(--color-stone-950);
   --color-teal-50: var(--color-stone-50);
   --color-teal-100: var(--color-stone-100);
   --color-teal-200: var(--color-stone-200);
@@ -122,17 +112,6 @@
   --color-teal-800: var(--color-stone-800);
   --color-teal-900: var(--color-stone-900);
   --color-teal-950: var(--color-stone-950);
-  --color-green-50: var(--color-stone-50);
-  --color-green-100: var(--color-stone-100);
-  --color-green-200: var(--color-stone-200);
-  --color-green-300: var(--color-stone-300);
-  --color-green-400: var(--color-stone-400);
-  --color-green-500: var(--color-stone-500);
-  --color-green-600: var(--color-stone-600);
-  --color-green-700: var(--color-stone-700);
-  --color-green-800: var(--color-stone-800);
-  --color-green-900: var(--color-stone-900);
-  --color-green-950: var(--color-stone-950);
   --color-lime-50: var(--color-stone-50);
   --color-lime-100: var(--color-stone-100);
   --color-lime-200: var(--color-stone-200);
@@ -144,28 +123,6 @@
   --color-lime-800: var(--color-stone-800);
   --color-lime-900: var(--color-stone-900);
   --color-lime-950: var(--color-stone-950);
-  --color-yellow-50: var(--color-stone-50);
-  --color-yellow-100: var(--color-stone-100);
-  --color-yellow-200: var(--color-stone-200);
-  --color-yellow-300: var(--color-stone-300);
-  --color-yellow-400: var(--color-stone-400);
-  --color-yellow-500: var(--color-stone-500);
-  --color-yellow-600: var(--color-stone-600);
-  --color-yellow-700: var(--color-stone-700);
-  --color-yellow-800: var(--color-stone-800);
-  --color-yellow-900: var(--color-stone-900);
-  --color-yellow-950: var(--color-stone-950);
-  --color-amber-50: var(--color-stone-50);
-  --color-amber-100: var(--color-stone-100);
-  --color-amber-200: var(--color-stone-200);
-  --color-amber-300: var(--color-stone-300);
-  --color-amber-400: var(--color-stone-400);
-  --color-amber-500: var(--color-stone-500);
-  --color-amber-600: var(--color-stone-600);
-  --color-amber-700: var(--color-stone-700);
-  --color-amber-800: var(--color-stone-800);
-  --color-amber-900: var(--color-stone-900);
-  --color-amber-950: var(--color-stone-950);
   --color-orange-50: var(--color-stone-50);
   --color-orange-100: var(--color-stone-100);
   --color-orange-200: var(--color-stone-200);
@@ -177,17 +134,6 @@
   --color-orange-800: var(--color-stone-800);
   --color-orange-900: var(--color-stone-900);
   --color-orange-950: var(--color-stone-950);
-  --color-rose-50: var(--color-stone-50);
-  --color-rose-100: var(--color-stone-100);
-  --color-rose-200: var(--color-stone-200);
-  --color-rose-300: var(--color-stone-300);
-  --color-rose-400: var(--color-stone-400);
-  --color-rose-500: var(--color-stone-500);
-  --color-rose-600: var(--color-stone-600);
-  --color-rose-700: var(--color-stone-700);
-  --color-rose-800: var(--color-stone-800);
-  --color-rose-900: var(--color-stone-900);
-  --color-rose-950: var(--color-stone-950);
 }
 
 @font-face {
@@ -196,6 +142,7 @@
   font-weight: normal;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0020-005F, U+0061-007A, U+007C, U+007E, U+00A0, U+00A2-00A3, U+2018-2019, U+201C-201D, U+2026, U+20AC, U+2122;
 }
 
 @layer base {
@@ -955,11 +902,8 @@ html {
     overflow-x: hidden !important;
   }
 
-  /* Screenshot 1 Fix: Add bottom clearance on all standard pages so footer text is 100% visible above mobile nav */
-  .page-layout-standard,
-  body:not(.route-editor) main,
-  body:not(.route-editor) footer.site-footer,
-  footer {
+  /* Screenshot 1 Fix: Add bottom clearance on footer so footer text is 100% visible above mobile nav without triple-padding main */
+  body:not(.route-editor) footer {
     padding-bottom: calc(84px + env(safe-area-inset-bottom, 16px)) !important;
   }
 
@@ -998,6 +942,15 @@ html {
     padding: 12px 12px 24px 12px !important;
     overflow: hidden !important;
     box-sizing: border-box !important;
+  }
+}
+
+/* Prevent iOS Safari auto-zoom on form focus across phones and tablets without disabling pinch-zoom */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }
 

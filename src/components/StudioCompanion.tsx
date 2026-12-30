@@ -12,6 +12,7 @@ import {
   Cloud,
 } from './icons/faIcons';
 import { isReducedMotion, useMotionPaused } from '../utils/motion';
+import { safeLocalStorageGet, safeLocalStorageSet } from '../services/storageManager';
 
 export type CharacterMood = 'idle' | 'happy' | 'surprised' | 'winking' | 'thinking' | 'celebrating';
 export type CharacterType = 'mochi';
@@ -122,12 +123,12 @@ export const StudioCompanion: React.FC = () => {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      if (localStorage.getItem('acg_companion_minimized') === 'false') {
+      if (safeLocalStorageGet('acg_companion_minimized') === 'false') {
         setIsMinimized(false);
       }
     } catch {}
     const size = getCompanionSize();
-    const saved = localStorage.getItem('acg_companion_pos');
+    const saved = safeLocalStorageGet('acg_companion_pos');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -220,28 +221,46 @@ export const StudioCompanion: React.FC = () => {
 
   // Natural idle blinking loop (paused when tab hidden)
   useEffect(() => {
+    let innerTimer: ReturnType<typeof setTimeout> | null = null;
     const blinkInterval = setInterval(() => {
       if (document.visibilityState === 'hidden') return;
       if (mood === 'idle') {
         setMood('winking');
-        setTimeout(() => setMood('idle'), 220);
+        innerTimer = setTimeout(() => setMood('idle'), 220);
       }
     }, 4500 + Math.random() * 2000);
-    return () => clearInterval(blinkInterval);
+    return () => {
+      clearInterval(blinkInterval);
+      if (innerTimer) clearTimeout(innerTimer);
+    };
   }, [mood]);
 
   // Idle curiosity wiggle (paused when tab hidden, dragging, or motion paused)
   useEffect(() => {
     if (motionPaused) return;
+    let innerTimer: ReturnType<typeof setTimeout> | null = null;
     const wiggleInterval = setInterval(() => {
       if (document.visibilityState === 'hidden' || isReducedMotion()) return;
       if (mood === 'idle' && !isDragging) {
         setWiggleAnim(true);
-        setTimeout(() => setWiggleAnim(false), 520);
+        innerTimer = setTimeout(() => setWiggleAnim(false), 520);
       }
     }, 9000 + Math.random() * 4000);
-    return () => clearInterval(wiggleInterval);
+    return () => {
+      clearInterval(wiggleInterval);
+      if (innerTimer) clearTimeout(innerTimer);
+    };
   }, [mood, isDragging, motionPaused]);
+
+  // Close speech bubble on Escape
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
 
   // Scroll to bottom reaction: celebrated once per visit to page end
   useEffect(() => {
@@ -309,7 +328,7 @@ export const StudioCompanion: React.FC = () => {
     const defaultY = window.innerHeight - size - (window.innerWidth >= 768 ? 24 : 96);
     const clamped = clampCoordinates(defaultX, defaultY);
     setPosition(clamped);
-    localStorage.setItem('acg_companion_pos', JSON.stringify(clamped));
+    safeLocalStorageSet('acg_companion_pos', JSON.stringify(clamped));
   };
 
   // Drag interaction handlers
@@ -366,7 +385,7 @@ export const StudioCompanion: React.FC = () => {
         drag.origY + (e.clientY - drag.startY)
       );
       setPosition(finalPos);
-      localStorage.setItem('acg_companion_pos', JSON.stringify(finalPos));
+      safeLocalStorageSet('acg_companion_pos', JSON.stringify(finalPos));
       return;
     }
 
@@ -425,8 +444,12 @@ export const StudioCompanion: React.FC = () => {
         await navigator.clipboard.writeText(`${pal.bg}, ${pal.ink}, ${pal.accent}`);
         setCopiedPalette(true);
         setTimeout(() => setCopiedPalette(false), 2000);
+      } else {
+        setSpeechText(`Palette "${pal.name}": ${pal.bg}, ${pal.ink}, ${pal.accent} (copy manually).`);
       }
-    } catch {}
+    } catch {
+      setSpeechText(`Palette "${pal.name}": ${pal.bg}, ${pal.ink}, ${pal.accent} (clipboard blocked).`);
+    }
 
     setTimeout(() => setMood('idle'), 1500);
   };
@@ -438,7 +461,7 @@ export const StudioCompanion: React.FC = () => {
         detail: { character },
       })
     );
-    localStorage.setItem('acg_staged_sticker', character);
+    safeLocalStorageSet('acg_staged_sticker', character);
     setStampedCanvas(true);
     setStampAnim(true);
     setEmote('Stamped');
@@ -476,7 +499,7 @@ export const StudioCompanion: React.FC = () => {
 
   const toggleMinimize = (min: boolean) => {
     setIsMinimized(min);
-    localStorage.setItem('acg_companion_minimized', String(min));
+    safeLocalStorageSet('acg_companion_minimized', String(min));
     if (min) setIsOpen(false);
   };
 
@@ -485,9 +508,13 @@ export const StudioCompanion: React.FC = () => {
   const pupilOffsetY = pointer.y * 6;
   const headTilt = pointer.x * 0.08;
 
-  // Determine speech bubble placement so it never runs off-screen
+  // Determine speech bubble placement so it never runs off-screen even at 320px
   const isNearTop = (position?.y ?? 600) < 220;
   const isRightSide = typeof window !== 'undefined' ? (position?.x ?? 300) > window.innerWidth / 2 : true;
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 375;
+  const bubbleW = Math.min(vw >= 640 ? 320 : 288, Math.max(220, vw - 24));
+  const compX = position?.x ?? vw - 60;
+  const bubbleLeftOffset = Math.min(Math.max(12 - compX, isRightSide ? getCompanionSize() - bubbleW : 0), vw - 12 - bubbleW - compX);
 
   return (
     <aside
@@ -511,14 +538,13 @@ export const StudioCompanion: React.FC = () => {
         isDragging ? 'cursor-grabbing' : 'cursor-grab'
       }`}
     >
-      {/* Speech / Dialogue Bubble (Intelligently placed above or below with spring pop entrance) */}
+      {/* Speech / Dialogue Bubble (clamped to viewport width so it never clips at 320px) */}
       {isOpen && !isMinimized && (
         <div
+          style={{ width: `${bubbleW}px`, left: `${bubbleLeftOffset}px` }}
           className={`absolute ${
             isNearTop ? 'top-full mt-2' : 'bottom-full mb-2'
-          } ${
-            isRightSide ? 'right-0' : 'left-0'
-          } w-72 sm:w-80 rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] shadow-2xl p-3 text-xs text-[var(--app-text)] animate-bubble-pop`}
+          } rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] shadow-2xl p-3 text-xs text-[var(--app-text)] animate-bubble-pop`}
         >
           {/* Header with Close, Reset, and Minimize */}
           <div className="flex items-center justify-between border-b border-[var(--app-border-subtle)] pb-2 mb-2">
@@ -530,26 +556,29 @@ export const StudioCompanion: React.FC = () => {
               <button
                 type="button"
                 onClick={handleResetPosition}
-                className="p-1 rounded hover:bg-[var(--app-surface-secondary)] text-[var(--app-text-muted)] hover:text-[var(--app-text)] cursor-pointer"
+                aria-label="Reset companion position"
+                className="p-1.5 rounded hover:bg-[var(--app-surface-secondary)] text-[var(--app-text-muted)] hover:text-[var(--app-text)] cursor-pointer"
                 title="Reset position"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => toggleMinimize(true)}
-                className="p-1 rounded hover:bg-[var(--app-surface-secondary)] text-[var(--app-text-muted)] hover:text-[var(--app-text)] cursor-pointer"
+                aria-label="Minimize companion"
+                className="p-1.5 rounded hover:bg-[var(--app-surface-secondary)] text-[var(--app-text-muted)] hover:text-[var(--app-text)] cursor-pointer"
                 title="Minimize"
               >
-                <Minimize2 className="w-3.5 h-3.5" />
+                <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1 rounded hover:bg-[var(--app-surface-secondary)] text-[var(--app-text-muted)] hover:text-[var(--app-text)] cursor-pointer"
+                aria-label="Close companion panel"
+                className="p-1.5 rounded hover:bg-[var(--app-surface-secondary)] text-[var(--app-text-muted)] hover:text-[var(--app-text)] cursor-pointer"
                 title="Close"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>

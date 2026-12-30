@@ -140,7 +140,10 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
       console.error('Search error:', err);
       setError('Could not connect to metadata service. Please check connection and try again.');
     } finally {
-      setIsLoading(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setIsLoading(false);
+      }
     }
   };
 
@@ -154,6 +157,9 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="media-import-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleCloseModal();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 animate-in fade-in duration-200"
     >
       <div
@@ -217,6 +223,7 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
             <Search className="w-4 h-4 absolute left-3 text-[#707a8a] pointer-events-none" />
             <input
               type="text"
+              aria-label={activeTab === 'book' ? 'Search Open Library books' : 'Search iTunes tracks'}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={activeTab === 'book' ? 'Search books' : 'Search tracks'}
@@ -264,13 +271,14 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
           )}
 
           {results.map((item, idx) => (
-            <div
+            <button
               key={idx}
+              type="button"
               onClick={() => {
                 onSelect(item);
                 handleCloseModal();
               }}
-              className={`p-2.5 rounded-xl border flex items-center gap-3 transition-colors cursor-pointer group ${
+              className={`w-full text-left p-2.5 rounded-xl border flex items-center gap-3 transition-colors cursor-pointer group ${
                 isLight
                   ? 'bg-white border-[#e2e8f0] hover:border-[#cbd5e1] hover:bg-[#f8fafc]'
                   : 'bg-[#181d24] border-[#262c36] hover:border-[#3a4250] hover:bg-[#1f252e]'
@@ -281,27 +289,35 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
                   <img
                     src={item.coverUrl}
                     alt={item.title}
+                    crossOrigin="anonymous"
+                    onError={(e) => {
+                      e.currentTarget.style.visibility = 'hidden';
+                    }}
                     className="w-10 h-14 object-cover rounded shadow-sm shrink-0 border border-black/10"
                   />
                 ) : (
                   <div className="w-10 h-14 rounded bg-black/10 dark:bg-white/5 border border-current/10 flex items-center justify-center shrink-0">
-                    <Book className="w-4 h-4 text-[#707a8a]" />
+                    <Book className="w-4 h-4 text-[#707a8a]" aria-hidden="true" />
                   </div>
                 )
               ) : item.artworkUrl ? (
                 <img
                   src={item.artworkUrl}
                   alt={item.title}
+                  crossOrigin="anonymous"
+                  onError={(e) => {
+                    e.currentTarget.style.visibility = 'hidden';
+                  }}
                   className="w-12 h-12 object-cover rounded-lg shadow-sm shrink-0 border border-black/10"
                 />
               ) : (
                 <div className="w-12 h-12 rounded-lg bg-black/10 dark:bg-white/5 border border-current/10 flex items-center justify-center shrink-0">
-                  <Music className="w-4 h-4 text-[#707a8a]" />
+                  <Music className="w-4 h-4 text-[#707a8a]" aria-hidden="true" />
                 </div>
               )}
 
               <div className="flex-1 min-w-0 flex flex-col">
-                <span className={`text-sm font-semibold truncate ${isLight ? 'text-[#0f172a]' : 'text-white'}`}>
+                <span title={item.title} className={`text-sm font-semibold truncate ${isLight ? 'text-[#0f172a]' : 'text-white'}`}>
                   {item.title}
                 </span>
                 <span className="text-xs text-[#707a8a] truncate">
@@ -314,16 +330,15 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
                 )}
               </div>
 
-              <button
-                type="button"
-                className={`opacity-0 group-hover:opacity-100 px-3 py-1.5 rounded-lg text-xs font-medium ${
+              <span
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium ${
                   isLight ? 'bg-[#111417] text-white' : 'bg-[#E2D9C8] text-[#111417]'
-                } shrink-0 transition-opacity flex items-center gap-1`}
+                } shrink-0 flex items-center gap-1`}
               >
                 <span>Apply</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
-            </div>
+                <ArrowRight className="w-3 h-3" aria-hidden="true" />
+              </span>
+            </button>
           ))}
         </div>
       </div>

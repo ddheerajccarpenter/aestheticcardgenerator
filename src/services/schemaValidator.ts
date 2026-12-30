@@ -66,9 +66,27 @@ export function safeJsonParse<T = unknown>(jsonStr: string | null | undefined): 
 export function sanitizeUrl(url: unknown, defaultFallback = ''): string {
   if (typeof url !== 'string') return defaultFallback;
   const trimmed = url.trim();
-  // Allow data:image/, blob:, https://, http://, and relative paths starting with /
+  if (trimmed.startsWith('data:image/')) {
+    const lower = trimmed.toLowerCase();
+    // Raw base64 SVGs cannot be inspected cleanly here; require sanitized utf8 SVGs or raster data URLs
+    if (lower.startsWith('data:image/svg+xml') && lower.includes(';base64,')) {
+      return defaultFallback;
+    }
+    if (lower.startsWith('data:image/svg+xml')) {
+      try {
+        const commaIdx = trimmed.indexOf(',');
+        const decoded = commaIdx === -1 ? '' : decodeURIComponent(trimmed.slice(commaIdx + 1));
+        if (/<\s*(script|foreignObject|iframe|embed|object)\b|\bon[a-z]+\s*=|javascript:|vbscript:|data:text\/html/i.test(decoded)) {
+          return defaultFallback;
+        }
+      } catch {
+        return defaultFallback;
+      }
+    }
+    return trimmed;
+  }
+  // Allow blob:, https://, http://, and relative paths starting with /
   if (
-    trimmed.startsWith('data:image/') ||
     trimmed.startsWith('blob:') ||
     trimmed.startsWith('https://') ||
     trimmed.startsWith('http://') ||
@@ -91,12 +109,23 @@ export function sanitizeColor(color: unknown, defaultColor = '#191715'): string 
   if (/^#[0-9a-fA-F]{3,8}$/.test(trimmed)) {
     return trimmed;
   }
-  // Standard rgba / rgb / hsl syntax
-  if (/^(rgb|hsl)a?\([0-9.,%\s-]+\)$/i.test(trimmed)) {
+  // Standard rgb/rgba/hsl/hsla syntax with numeric channels
+  if (/^(rgb|hsl)a?\(\s*-?\d+(?:\.\d+)?%?(?:[\s,]+\s*-?\d+(?:\.\d+)?%?){2}(?:\s*[,/]\s*(?:0|1|0?\.\d+|\d+%))?\s*\)$/i.test(trimmed)) {
     return trimmed;
   }
   return defaultColor;
 }
+
+const VALID_CLIP_MASKS = new Set(['none', 'rect', 'circle', 'oval', 'star', 'heart', 'id-frame']);
+const VALID_FILTER_PRESETS = new Set(['original', 'dither', 'photocopy', 'duotone', 'warm90s']);
+const stripHtmlTags = (value: string): string => value.replace(/<\/?[a-zA-Z][^>]*>/g, '').trim();
+const sanitizeFontFamily = (value: unknown, fallback = 'sans'): string => {
+  if (typeof value !== 'string') return fallback;
+  const cleaned = value.slice(0, 120).replace(/[;{}()\\<>]/g, '').trim();
+  return cleaned || fallback;
+};
+const sanitizeIsoDate = (value: unknown, fallback: string): string =>
+  typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : fallback;
 
 /**
  * Validates and sanitizes CanvasDocument objects imported or loaded from storage
@@ -125,13 +154,13 @@ export function sanitizeAndValidateCanvasDocument(input: unknown): CanvasDocumen
   const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.slice(0, 100) : `doc_${Date.now()}`;
   const title =
     typeof raw.title === 'string' && raw.title.trim()
-      ? raw.title.slice(0, 200).replace(/<[^>]*>/g, '').replace(/[<>]/g, '').trim() || 'Untitled Canvas'
+      ? stripHtmlTags(raw.title.slice(0, 200)) || 'Untitled Canvas'
       : 'Untitled Canvas';
   const background = sanitizeColor(raw.background, '#191715');
 
   const now = new Date().toISOString();
-  const createdAt = typeof raw.createdAt === 'string' ? raw.createdAt : now;
-  const updatedAt = typeof raw.updatedAt === 'string' ? raw.updatedAt : now;
+  const createdAt = sanitizeIsoDate(raw.createdAt, now);
+  const updatedAt = sanitizeIsoDate(raw.updatedAt, now);
 
   // Validate objects array (cap at 500 layers to protect against DOM freeze)
   const rawObjects = Array.isArray(raw.objects) ? raw.objects.slice(0, 500) : [];
@@ -168,7 +197,7 @@ export function sanitizeAndValidateCanvasDocument(input: unknown): CanvasDocumen
 
     if (o.type === 'text') {
       const text = typeof o.text === 'string' ? o.text.slice(0, 10000) : '';
-      const fontFamily = typeof o.fontFamily === 'string' ? o.fontFamily.slice(0, 80) : 'sans';
+      const fontFamily = sanitizeFontFamily(o.fontFamily, 'sans');
       const fontSize =
         typeof o.fontSize === 'number' && Number.isFinite(o.fontSize)
           ? Math.max(6, Math.min(500, o.fontSize))
@@ -222,8 +251,8 @@ export function sanitizeAndValidateCanvasDocument(input: unknown): CanvasDocumen
           : 0;
 
       const filteredSrc =
-        typeof o.filteredSrc === 'string' && o.filteredSrc.startsWith('data:image/')
-          ? o.filteredSrc
+        typeof o.filteredSrc === 'string' && sanitizeUrl(o.filteredSrc, '').startsWith('data:image/')
+          ? sanitizeUrl(o.filteredSrc, '')
           : undefined;
       const zoomScale =
         typeof o.zoomScale === 'number' && Number.isFinite(o.zoomScale)
@@ -255,8 +284,8 @@ export function sanitizeAndValidateCanvasDocument(input: unknown): CanvasDocumen
         objectFit,
         opacity,
         borderRadius,
-        filterPreset: typeof o.filterPreset === 'string' ? o.filterPreset : undefined,
-        clipMask: typeof o.clipMask === 'string' ? o.clipMask : undefined,
+        filterPreset: typeof o.filterPreset === 'string' && VALID_FILTER_PRESETS.has(o.filterPreset) ? (o.filterPreset as any) : undefined,
+        clipMask: typeof o.clipMask === 'string' && VALID_CLIP_MASKS.has(o.clipMask) ? (o.clipMask as any) : undefined,
         filteredSrc,
         naturalWidth: typeof o.naturalWidth === 'number' && Number.isFinite(o.naturalWidth) ? o.naturalWidth : undefined,
         naturalHeight: typeof o.naturalHeight === 'number' && Number.isFinite(o.naturalHeight) ? o.naturalHeight : undefined,
@@ -341,7 +370,7 @@ export function sanitizeAndValidateCardState(input: unknown): CardState | null {
 
   const docTitle =
     typeof raw.docTitle === 'string'
-      ? raw.docTitle.slice(0, 120).replace(/<[^>]*>/g, '').replace(/[<>]/g, '').trim() || 'My Card'
+      ? stripHtmlTags(raw.docTitle.slice(0, 120)) || 'My Card'
       : 'My Card';
   const quote = typeof raw.quote === 'string' ? raw.quote.slice(0, 5000) : '';
   const author = typeof raw.author === 'string' ? raw.author.slice(0, 500) : '';

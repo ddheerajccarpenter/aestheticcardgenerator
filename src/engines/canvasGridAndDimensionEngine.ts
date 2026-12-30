@@ -32,15 +32,19 @@ export function computeMagneticGridSnap(
     { offset: activeBox.width, value: activeBox.x + activeBox.width },
   ];
 
+  let bestXDist = thresholdPx + 1;
+  let bestXGuide: number | null = null;
   for (const pt of activeXPoints) {
     for (const target of xTargets) {
-      if (Math.abs(pt.value - target) <= thresholdPx) {
+      const dist = Math.abs(pt.value - target);
+      if (dist <= thresholdPx && dist < bestXDist) {
+        bestXDist = dist;
         snappedX = target - pt.offset;
-        guides.push({ axis: 'x', position: target });
-        break;
+        bestXGuide = target;
       }
     }
   }
+  if (bestXGuide !== null) guides.push({ axis: 'x', position: bestXGuide });
 
   const activeYPoints = [
     { offset: 0, value: activeBox.y },
@@ -48,15 +52,19 @@ export function computeMagneticGridSnap(
     { offset: activeBox.height, value: activeBox.y + activeBox.height },
   ];
 
+  let bestYDist = thresholdPx + 1;
+  let bestYGuide: number | null = null;
   for (const pt of activeYPoints) {
     for (const target of yTargets) {
-      if (Math.abs(pt.value - target) <= thresholdPx) {
+      const dist = Math.abs(pt.value - target);
+      if (dist <= thresholdPx && dist < bestYDist) {
+        bestYDist = dist;
         snappedY = target - pt.offset;
-        guides.push({ axis: 'y', position: target });
-        break;
+        bestYGuide = target;
       }
     }
   }
+  if (bestYGuide !== null) guides.push({ axis: 'y', position: bestYGuide });
 
   return { snappedX, snappedY, guides };
 }
@@ -84,6 +92,12 @@ export function normalizeTemplateDimensions<T extends {
   toHeight: number
 ): T[] {
   if (!layers || layers.length === 0) return layers;
+  if (!Number.isFinite(fromWidth) || !Number.isFinite(fromHeight) || fromWidth <= 0 || fromHeight <= 0) {
+    return layers;
+  }
+  if (!Number.isFinite(toWidth) || !Number.isFinite(toHeight) || toWidth <= 0 || toHeight <= 0) {
+    return layers;
+  }
 
   const isFullBleed = (layer: T): boolean =>
     layer.x <= 2 &&

@@ -229,6 +229,11 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
     };
   }
 
+  const badgeText = template.badge || '';
+  const quoteBadgeWidth = Math.max(110, Math.min(240, Math.round(badgeText.length * 8.5 + 28)));
+  const quoteBadgeX = width - 70 - quoteBadgeWidth;
+  const authorText = template.author?.trim() ? `— ${template.author.trim()}` : '';
+
   const objects: CanvasObject[] = [
     // Background card border shape
     createShapeObject('rounded-rect', {
@@ -253,7 +258,7 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
       color: template.theme.ink,
       x: 70,
       y: 65,
-      width: width - 260,
+      width: Math.max(140, quoteBadgeX - 86),
       height: 30,
       align: 'left',
       zIndex: 10,
@@ -261,9 +266,9 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
     // Top badge
     createShapeObject('rounded-rect', {
       name: 'Badge Box',
-      x: width - 180,
+      x: quoteBadgeX,
       y: 60,
-      width: 110,
+      width: quoteBadgeWidth,
       height: 32,
       fill: 'transparent',
       stroke: template.theme.ink,
@@ -273,14 +278,14 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
     }),
     createTextObject({
       name: 'Badge Text',
-      text: template.badge,
+      text: badgeText,
       fontFamily: "'JetBrains Mono', monospace",
       fontSize: 12,
       fontWeight: '600',
       color: template.theme.ink,
-      x: width - 180,
+      x: quoteBadgeX,
       y: 66,
-      width: 110,
+      width: quoteBadgeWidth,
       height: 24,
       align: 'center',
       zIndex: 10,
@@ -302,20 +307,24 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
       zIndex: 15,
     }),
     // Author
-    createTextObject({
-      name: 'Author Citation',
-      text: `— ${template.author}`,
-      fontFamily: fontFam,
-      fontSize: 16,
-      fontWeight: '600',
-      color: template.theme.ink,
-      x: 70,
-      y: height - 120,
-      width: width - 140,
-      height: 40,
-      align: template.align || 'left',
-      zIndex: 15,
-    }),
+    ...(authorText
+      ? [
+          createTextObject({
+            name: 'Author Citation',
+            text: authorText,
+            fontFamily: fontFam,
+            fontSize: 16,
+            fontWeight: '600',
+            color: template.theme.ink,
+            x: 70,
+            y: height - 120,
+            width: width - 140,
+            height: 40,
+            align: template.align || 'left',
+            zIndex: 15,
+          }),
+        ]
+      : []),
   ];
 
   return {

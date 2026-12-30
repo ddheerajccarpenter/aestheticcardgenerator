@@ -38,8 +38,14 @@ export async function saveFontToIndexedDB(font: StoredCustomFont): Promise<void>
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
     const req = store.put(font);
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      db.close();
+      resolve();
+    };
+    req.onerror = () => {
+      db.close();
+      reject(req.error);
+    };
   });
 }
 
@@ -50,8 +56,14 @@ export async function loadAllFontsFromIndexedDB(): Promise<StoredCustomFont[]> {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
       const req = store.getAll();
-      req.onsuccess = () => resolve(req.result || []);
-      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        db.close();
+        resolve(req.result || []);
+      };
+      req.onerror = () => {
+        db.close();
+        reject(req.error);
+      };
     });
   } catch {
     return [];
@@ -64,8 +76,14 @@ export async function deleteFontFromIndexedDB(id: string): Promise<void> {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
     const req = store.delete(id);
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      db.close();
+      resolve();
+    };
+    req.onerror = () => {
+      db.close();
+      reject(req.error);
+    };
   });
 }
 
@@ -113,9 +131,16 @@ export async function registerAndSaveCustomFont(file: File): Promise<StoredCusto
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '') || 'CustomFont';
 
-  const familyName = `Custom_${cleanName}`;
+  const id = typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `cf_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
-  const fontFace = new FontFace(familyName, buffer, { style: 'normal', weight: '100 900' });
+  const existing = await loadAllFontsFromIndexedDB();
+  const baseFamily = `Custom_${cleanName}`;
+  const collides = cleanName === 'CustomFont' || existing.some((f) => f.familyName === baseFamily);
+  const familyName = collides ? `${baseFamily}_${id.replace(/-/g, '').slice(0, 6)}` : baseFamily;
+
+  const fontFace = new FontFace(familyName, buffer.slice(0), { style: 'normal' });
   const loadedFace = await fontFace.load();
   document.fonts.add(loadedFace);
   if (document.fonts.ready) {
@@ -123,7 +148,7 @@ export async function registerAndSaveCustomFont(file: File): Promise<StoredCusto
   }
 
   const record: StoredCustomFont = {
-    id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `cf_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+    id,
     familyName,
     fileName: file.name,
     buffer,
@@ -141,8 +166,9 @@ export async function removeCustomFont(fontId: string, familyName?: string): Pro
   await deleteFontFromIndexedDB(fontId);
   if (familyName && typeof document !== 'undefined' && document.fonts) {
     try {
+      const normalized = familyName.replace(/^["']|["']$/g, '');
       document.fonts.forEach((face) => {
-        if (face.family === familyName) {
+        if (face.family.replace(/^["']|["']$/g, '') === normalized) {
           document.fonts.delete(face);
         }
       });
@@ -159,7 +185,7 @@ export async function restoreSavedCustomFonts(): Promise<StoredCustomFont[]> {
   const fonts = await loadAllFontsFromIndexedDB();
   for (const font of fonts) {
     try {
-      const fontFace = new FontFace(font.familyName, font.buffer, { style: 'normal', weight: '100 900' });
+      const fontFace = new FontFace(font.familyName, font.buffer.slice(0), { style: 'normal' });
       const loaded = await fontFace.load();
       document.fonts.add(loaded);
     } catch (err) {

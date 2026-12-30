@@ -159,6 +159,13 @@ export const GuideIndexView: React.FC<GuideIndexViewProps> = ({
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const bookRef = useRef<HTMLDivElement | null>(null);
   const guidesGridRef = useRef<HTMLDivElement | null>(null);
+  const flipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flipTimerRef.current) clearTimeout(flipTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     updatePageSEO({
@@ -181,7 +188,8 @@ export const GuideIndexView: React.FC<GuideIndexViewProps> = ({
   const handleNext = useCallback(() => {
     if (currentSpreadIndex < totalSpreads - 1 && !isFlipping) {
       setIsFlipping(true);
-      setTimeout(() => {
+      if (flipTimerRef.current) clearTimeout(flipTimerRef.current);
+      flipTimerRef.current = setTimeout(() => {
         setCurrentSpreadIndex((prev) => prev + 1);
         setIsFlipping(false);
         animateSpringPop(bookRef.current, 'swap');
@@ -192,7 +200,8 @@ export const GuideIndexView: React.FC<GuideIndexViewProps> = ({
   const handlePrev = useCallback(() => {
     if (currentSpreadIndex > 0 && !isFlipping) {
       setIsFlipping(true);
-      setTimeout(() => {
+      if (flipTimerRef.current) clearTimeout(flipTimerRef.current);
+      flipTimerRef.current = setTimeout(() => {
         setCurrentSpreadIndex((prev) => prev - 1);
         setIsFlipping(false);
         animateSpringPop(bookRef.current, 'swap');
@@ -233,18 +242,22 @@ export const GuideIndexView: React.FC<GuideIndexViewProps> = ({
             </span>
             <div className="flex items-center gap-1.5">
               <button
+                type="button"
                 onClick={handlePrev}
                 disabled={currentSpreadIndex === 0}
-                className="disabled:opacity-30 cursor-pointer"
+                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg disabled:opacity-30 cursor-pointer"
                 title="Previous Spread (ArrowLeft)"
+                aria-label="Previous spread"
               >
                 <SquareDuotoneIcon name="arrow-left" size="sm" />
               </button>
               <button
+                type="button"
                 onClick={handleNext}
                 disabled={currentSpreadIndex === totalSpreads - 1}
-                className="disabled:opacity-30 cursor-pointer"
+                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg disabled:opacity-30 cursor-pointer"
                 title="Next Spread (ArrowRight)"
+                aria-label="Next spread"
               >
                 <SquareDuotoneIcon name="arrow-right" size="sm" />
               </button>

@@ -6,6 +6,7 @@ export type ExportFormat = 'png' | 'webp' | 'svg' | '3d-png';
 export type ExportTier = '4K' | '8K' | '12K' | '16K';
 
 const fontDataUrlCache = new Map<string, string>();
+const MAX_FONT_CACHE_ENTRIES = 40;
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
@@ -23,7 +24,7 @@ async function fetchFontAsDataUri(url: string): Promise<string | null> {
   if (cached) return cached;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1800);
+    const timer = setTimeout(() => controller.abort(), 4000);
     const res = await fetch(url, { signal: controller.signal });
     clearTimeout(timer);
     if (!res.ok) return null;
@@ -34,6 +35,10 @@ async function fetchFontAsDataUri(url: string): Promise<string | null> {
       contentType ||
       (ext === 'woff2' ? 'font/woff2' : ext === 'woff' ? 'font/woff' : ext === 'otf' ? 'font/otf' : 'font/ttf');
     const dataUri = `data:${mime};base64,${arrayBufferToBase64(buffer)}`;
+    if (fontDataUrlCache.size >= MAX_FONT_CACHE_ENTRIES) {
+      const oldest = fontDataUrlCache.keys().next().value;
+      if (oldest) fontDataUrlCache.delete(oldest);
+    }
     fontDataUrlCache.set(url, dataUri);
     return dataUri;
   } catch {
@@ -147,7 +152,7 @@ export async function buildSafeFontEmbedCSS(
       if (baseHref && baseHref.startsWith('https://fonts.googleapis.com')) {
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 1800);
+          const timer = setTimeout(() => controller.abort(), 4000);
           const resp = await fetch(baseHref, { signal: controller.signal });
           clearTimeout(timer);
           if (resp.ok) {
@@ -178,8 +183,9 @@ export async function buildSafeFontEmbedCSS(
     const mime =
       ext === 'woff2' ? 'font/woff2' : ext === 'woff' ? 'font/woff' : ext === 'otf' ? 'font/otf' : 'font/ttf';
     const dataUri = `data:${mime};base64,${arrayBufferToBase64(font.buffer)}`;
+    const safeFamily = font.familyName.replace(/['"\\;\r\n]/g, '');
     fontFaceBlocks.push(
-      `@font-face { font-family: '${font.familyName}'; src: url("${dataUri}"); font-weight: 100 900; font-style: normal; }`
+      `@font-face { font-family: '${safeFamily}'; src: url("${dataUri}"); font-style: normal; }`
     );
   }
 
@@ -213,7 +219,7 @@ export function triggerBrandedBlobDownload(blob: Blob, filename = 'aestheticcard
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
 }
 
 /**
@@ -240,9 +246,11 @@ export async function exportThreeDimensionalCardPNG(
     powerPreference: 'default',
   });
 
-  const aspect = aspectWidth / aspectHeight;
-  const outW = aspect >= 1 ? resolutionPx : Math.round(resolutionPx * Math.max(0.8, aspect));
-  const outH = aspect >= 1 ? Math.round(resolutionPx / Math.min(1.25, aspect)) : resolutionPx;
+  const maxTex = Math.min(renderer.capabilities.maxTextureSize || 4096, 8192);
+  const clampedRes = Math.min(resolutionPx, maxTex);
+  const aspect = Math.max(0.25, Math.min(4, aspectWidth / Math.max(1, aspectHeight)));
+  const outW = aspect >= 1 ? clampedRes : Math.round(clampedRes * Math.max(0.6, aspect));
+  const outH = aspect >= 1 ? Math.round(clampedRes / Math.min(1.6, aspect)) : clampedRes;
 
   renderer.setSize(outW, outH, false);
   renderer.setPixelRatio(1);
@@ -254,7 +262,13 @@ export async function exportThreeDimensionalCardPNG(
   scene.background = null; // Pure alpha transparency
 
   const camera = new THREE.PerspectiveCamera(30, outW / outH, 0.1, 100);
-  camera.position.set(0, 0, 4.0);
+  const maxDim = Math.max(aspectWidth, aspectHeight) || 1;
+  const meshW = 1.75 * (aspectWidth / maxDim);
+  const meshH = 1.75 * (aspectHeight / maxDim);
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+  const radius = Math.hypot(meshW, meshH, 0.022) / 2;
+  camera.position.set(0, 0, Math.max(4.0, (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.12));
 
   const cardTex = new THREE.CanvasTexture(source2DCanvas);
   cardTex.colorSpace = THREE.SRGBColorSpace;
@@ -263,10 +277,6 @@ export async function exportThreeDimensionalCardPNG(
   cardTex.magFilter = THREE.LinearFilter;
   cardTex.anisotropy = Math.min(2, renderer.capabilities.getMaxAnisotropy());
   cardTex.needsUpdate = true;
-
-  const maxDim = Math.max(aspectWidth, aspectHeight);
-  const meshW = 1.75 * (aspectWidth / maxDim);
-  const meshH = 1.75 * (aspectHeight / maxDim);
 
   const geom = new THREE.BoxGeometry(meshW, meshH, 0.022);
   const isHolo = surfaceId.includes('holo') || surfaceId.includes('rainbow') || surfaceId.includes('prismatic');

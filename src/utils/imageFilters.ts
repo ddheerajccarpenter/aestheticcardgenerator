@@ -11,25 +11,36 @@ export async function processImageFilter(
 ): Promise<string> {
   if (filter === 'original') return sourceUrl;
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       try {
+        const nw = img.naturalWidth || img.width;
+        const nh = img.naturalHeight || img.height;
+        const maxDim = 2048;
+        const scale = Math.min(1, maxDim / Math.max(1, nw, nh));
         const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth || img.width;
-        canvas.height = img.naturalHeight || img.height;
+        canvas.width = Math.max(1, Math.round(nw * scale));
+        canvas.height = Math.max(1, Math.round(nh * scale));
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx) {
-          resolve(sourceUrl);
+          reject(new Error('Canvas 2D context unavailable.'));
           return;
         }
 
-        ctx.drawImage(img, 0, 0);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imgData.data;
         const w = canvas.width;
         const h = canvas.height;
+        let hasAlpha = false;
+        for (let i = 3; i < data.length; i += 4) {
+          if (data[i] < 250) {
+            hasAlpha = true;
+            break;
+          }
+        }
 
         if (filter === 'dither') {
           // 1-Bit Atkinson Dithering (Classic Mac / Zine stipple)
@@ -116,13 +127,21 @@ export async function processImageFilter(
         }
 
         ctx.putImageData(imgData, 0, 0);
-        resolve(canvas.toDataURL('image/png'));
+        // Use JPEG for opaque photos to avoid overflowing the 5MB localStorage draft quota
+        const resultUrl = hasAlpha ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.9);
+        canvas.width = 0;
+        canvas.height = 0;
+        resolve(resultUrl);
       } catch (err) {
-        console.error('Filter processing error:', err);
-        resolve(sourceUrl);
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('SecurityError') || msg.includes('tainted')) {
+          reject(new Error('This external photo blocks image filters. Upload the image file directly instead.'));
+        } else {
+          reject(new Error('Could not apply image filter.'));
+        }
       }
     };
-    img.onerror = () => resolve(sourceUrl);
+    img.onerror = () => reject(new Error('Could not load photo for filtering.'));
     img.src = sourceUrl;
   });
 }

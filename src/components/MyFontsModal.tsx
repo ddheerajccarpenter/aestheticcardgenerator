@@ -44,12 +44,16 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
   };
 
   useEffect(() => {
-    if (isOpen) {
-      refreshFonts();
-      setErrorMessage(null);
-      setStatusMessage(null);
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+    refreshFonts();
+    setErrorMessage(null);
+    setStatusMessage(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -74,11 +78,17 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
   };
 
   const handleDelete = async (font: StoredCustomFont) => {
+    const label = font.familyName.replace('Custom_', '').replace(/_/g, ' ');
+    if (typeof window !== 'undefined' && !window.confirm(`Delete custom font "${label}" from this browser?`)) {
+      return;
+    }
     try {
       await removeCustomFont(font.id, font.familyName);
       await refreshFonts();
-      setStatusMessage(`Font removed`);
-    } catch (err: any) {
+      setErrorMessage(null);
+      setStatusMessage(`"${label}" removed`);
+    } catch {
+      setStatusMessage(null);
       setErrorMessage('Failed to delete font');
     }
   };
@@ -93,6 +103,7 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby="my-fonts-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 animate-fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -112,7 +123,7 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
               <Type className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-semibold tracking-tight">My Fonts Library</h2>
+              <h2 id="my-fonts-modal-title" className="text-base font-semibold tracking-tight">My Fonts Library</h2>
               <p className="text-[13px] font-mono tabular-nums opacity-70">
                 {fonts.length} custom {fonts.length === 1 ? 'font' : 'fonts'} installed in this browser
               </p>
@@ -138,24 +149,24 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg opacity-70 hover:opacity-100 hover:bg-current/10 cursor-pointer transition-colors"
-              aria-label="Close"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg opacity-70 hover:opacity-100 hover:bg-current/10 cursor-pointer transition-colors"
+              aria-label="Close fonts library"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* Notifications */}
         {errorMessage && (
-          <div className="px-5 py-2.5 bg-red-500/10 border-b border-red-500/20 text-red-500 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div role="alert" className="px-5 py-2.5 bg-red-500/10 border-b border-red-500/20 text-red-500 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
           </div>
         )}
         {statusMessage && (
-          <div className="px-5 py-2.5 bg-emerald-500/10 border-b border-emerald-500/20 text-emerald-500 text-xs flex items-center gap-2">
-            <Check className="w-4 h-4 shrink-0" />
+          <div role="status" aria-live="polite" className="px-5 py-2.5 bg-emerald-500/10 border-b border-emerald-500/20 text-emerald-500 text-xs flex items-center gap-2">
+            <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{statusMessage}</span>
           </div>
         )}
@@ -163,9 +174,10 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
         {/* Controls Toolbar */}
         <div className="px-5 py-3 border-b border-current/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
+              aria-label="Search uploaded fonts"
               placeholder="Search uploaded fonts…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -175,6 +187,7 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
           <div className="flex items-center gap-2">
             <input
               type="text"
+              aria-label="Font preview sample text"
               value={sampleText}
               onChange={(e) => setSampleText(e.target.value)}
               placeholder="Type preview text…"
@@ -184,6 +197,7 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
               <span>{previewSize}px</span>
               <input
                 type="range"
+                aria-label="Font preview size"
                 min="14"
                 max="42"
                 value={previewSize}
@@ -260,10 +274,11 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDelete(font)}
-                        className="p-1 rounded-md text-red-500/70 hover:text-red-500 hover:bg-red-500/10 cursor-pointer transition-colors"
+                        aria-label={`Delete ${displayName}`}
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-md text-red-500/70 hover:text-red-500 hover:bg-red-500/10 cursor-pointer transition-colors"
                         title="Delete font"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -271,7 +286,7 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
                   {/* Rendered Live Preview in Custom Font */}
                   <div
                     style={{ fontFamily: font.familyName, fontSize: `${previewSize}px` }}
-                    className="py-2 px-3 rounded-lg bg-current/5 border border-current/10 truncate leading-snug"
+                    className="py-2 px-3 rounded-lg bg-current/5 border border-current/10 break-words leading-snug"
                   >
                     {sampleText || displayName}
                   </div>

@@ -124,10 +124,15 @@ export const AboutView: React.FC<TrustViewBaseProps> = () => {
 export const ContactView: React.FC<TrustViewBaseProps> = () => {
   const [copiedEmail, setCopiedEmail] = React.useState(false);
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText('ddheerajcarpenter@gmail.com');
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2000);
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText('ddheerajcarpenter@gmail.com');
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      setCopiedEmail(false);
+      window.prompt('Copy email address:', 'ddheerajcarpenter@gmail.com');
+    }
   };
 
   useEffect(() => {
@@ -884,7 +889,8 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
     updatePageSEO({
       title: 'Something Went Wrong: Aesthetic Card Studio',
       description: 'An unexpected error occurred. Reload the page or return to the studio homepage.',
-      canonicalPath: '/',
+      canonicalPath: typeof window !== 'undefined' ? window.location.pathname : '/',
+      robots: 'noindex, nofollow',
     });
   }, []);
 
@@ -924,12 +930,18 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
             )}
 
             <div className="flex flex-col sm:flex-row items-center gap-3 w-full">
+              <button
+                onClick={() => window.location.reload()}
+                className="studio-btn-primary min-h-[44px] w-full !py-3 !text-sm"
+              >
+                Reload page
+              </button>
               {onRetry && (
                 <button
                   onClick={onRetry}
-                  className="studio-btn-primary min-h-[44px] w-full !py-3 !text-sm"
+                  className="studio-btn-secondary min-h-[44px] w-full !py-3 !text-sm"
                 >
-                  Reload page
+                  Try again
                 </button>
               )}
               <a
