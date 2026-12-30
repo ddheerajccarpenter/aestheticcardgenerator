@@ -183,12 +183,22 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
     };
 
     const root = typeof document !== 'undefined' ? document.documentElement : null;
-    const isReduced = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
-    // Mobile/touch GPUs drop frames on full-viewport clip-path circle view transitions.
+    const isReduced =
+      typeof window !== 'undefined' &&
+      ((window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false) ||
+        root?.dataset?.motionPaused === 'true');
+    // Skip full-viewport clip-path view transitions on constrained or ultra-high-pixel surfaces to prevent frame drops.
+    const deviceMem = typeof navigator !== 'undefined' ? ((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 8) : 8;
+    const pixelLoad =
+      typeof window !== 'undefined'
+        ? window.innerWidth * window.innerHeight * Math.min(window.devicePixelRatio || 1, 2)
+        : 0;
     const isConstrainedDevice =
       typeof window !== 'undefined' &&
       ((window.matchMedia?.('(max-width: 767px), (pointer: coarse)').matches ?? false) ||
-        (typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 8) <= 4));
+        (typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 8) <= 4) ||
+        deviceMem <= 4 ||
+        pixelLoad > 4_500_000);
 
     const clearSwitching = () => {
       if (!root) return;

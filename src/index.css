@@ -587,7 +587,7 @@ html.light ::-webkit-scrollbar-thumb:hover,
 
 /* Tactile UI Interaction Physics — Purposeful Editorial Physics */
 button, .btn-interactive, .sq-duotone-icon, .palette-swatch {
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, background-color 160ms ease, color 160ms ease;
 }
 
 button:not(:disabled):active, .btn-interactive:not(:disabled):active, .sq-duotone-icon:active, .palette-swatch:active {
@@ -1417,7 +1417,7 @@ html {
 }
 
 .card-editorial-hover {
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
 }
 @media (hover: hover) {
   .card-editorial-hover:hover {
@@ -1432,36 +1432,29 @@ html {
   --_glow-color: var(--card-glow-color, var(--app-accent));
   border: 1px solid transparent;
   box-shadow:
-    0 10px 24px -14px rgba(0, 0, 0, 0.36),
     0 0 0 1px color-mix(in srgb, var(--_glow-color) 20%, transparent),
-    0 0 22px -6px color-mix(in srgb, var(--_glow-color) 28%, transparent),
-    0 6px 26px -10px color-mix(in srgb, var(--_glow-color) 22%, transparent);
+    0 6px 20px -6px color-mix(in srgb, var(--_glow-color) 26%, transparent);
   transition:
-    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 160ms ease,
     transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 html.light .card-glow-frame,
 [data-theme="light"] .card-glow-frame {
   box-shadow:
-    0 1px 2px rgba(41, 38, 32, 0.06),
     0 0 0 1px color-mix(in srgb, var(--_glow-color) 18%, transparent),
-    0 4px 18px -2px color-mix(in srgb, var(--_glow-color) 22%, transparent);
+    0 4px 16px -4px color-mix(in srgb, var(--_glow-color) 22%, transparent);
 }
 @media (hover: hover) {
   .card-glow-frame:hover {
     box-shadow:
-      0 14px 28px -12px rgba(0, 0, 0, 0.42),
       0 0 0 1px color-mix(in srgb, var(--_glow-color) 32%, transparent),
-      0 0 28px -4px color-mix(in srgb, var(--_glow-color) 36%, transparent),
-      0 10px 32px -10px color-mix(in srgb, var(--_glow-color) 26%, transparent);
+      0 10px 26px -6px color-mix(in srgb, var(--_glow-color) 34%, transparent);
   }
   html.light .card-glow-frame:hover,
   [data-theme="light"] .card-glow-frame:hover {
     box-shadow:
-      0 2px 6px rgba(41, 38, 32, 0.08),
       0 0 0 1px color-mix(in srgb, var(--_glow-color) 28%, transparent),
-      0 8px 24px -2px color-mix(in srgb, var(--_glow-color) 28%, transparent);
+      0 8px 22px -4px color-mix(in srgb, var(--_glow-color) 28%, transparent);
   }
 }
 html[data-card-glow="off"] .card-glow-frame,
@@ -1473,17 +1466,15 @@ html.light[data-card-glow="off"] .card-glow-frame:hover,
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-/* Defer 3D GPU layer allocation until hover so off-screen cards stay light */
+/* Keep cards flat at rest so browsers do not allocate 3D GPU layers for off-screen cards */
 .card-tilt-surface {
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 260ms ease;
-  transform-style: preserve-3d;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 260ms ease;
   backface-visibility: hidden;
   -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) {
   .card-tilt-surface:hover {
     transform: perspective(960px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-    will-change: transform;
   }
 }
 .card-tilt-glint {
@@ -1524,7 +1515,7 @@ html.light[data-card-glow="off"] .card-glow-frame:hover,
 }
 
 .template-ambient-card {
-  contain: layout style;
+  contain: layout style paint;
 }
 
 @media (forced-colors: active) {
@@ -1836,8 +1827,9 @@ details[open] > .canvas-add-menu {
   pointer-events: none;
   border-radius: 0.5rem;
   background-color: var(--app-surface-secondary);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
-  will-change: transform, width;
+  transform-origin: left center;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+  will-change: transform;
 }
 
 .segmented-thumb {

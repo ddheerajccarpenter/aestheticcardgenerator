@@ -127,10 +127,12 @@ export function createThreeCardPreviewScene(
   controls.maxDistance = baseDistance * 2.5;
   controls.update();
 
-  let isVisible = !document.hidden;
+  let isInViewport = true;
+  let isTabVisible = !document.hidden;
   let isContextLost = false;
   let isLoopRunning = false;
   let animId = 0;
+  const isActive = () => isInViewport && isTabVisible && !isContextLost;
 
   const onContextLost = (event: Event) => {
     event.preventDefault();
@@ -154,7 +156,7 @@ export function createThreeCardPreviewScene(
   };
 
   const tick = () => {
-    if (!isVisible || isContextLost) {
+    if (!isActive()) {
       isLoopRunning = false;
       animId = 0;
       return;
@@ -171,7 +173,7 @@ export function createThreeCardPreviewScene(
   };
 
   const wakeRenderLoop = () => {
-    if (!isLoopRunning && isVisible) {
+    if (!isLoopRunning && isActive()) {
       isLoopRunning = true;
       animId = requestAnimationFrame(tick);
     }
@@ -201,8 +203,8 @@ export function createThreeCardPreviewScene(
   controls.addEventListener('change', wakeRenderLoop);
 
   const observer = new IntersectionObserver(([entry]) => {
-    isVisible = entry.isIntersecting && !document.hidden;
-    if (isVisible) {
+    isInViewport = entry.isIntersecting;
+    if (isActive()) {
       wakeRenderLoop();
     } else if (animId) {
       cancelAnimationFrame(animId);
@@ -213,8 +215,8 @@ export function createThreeCardPreviewScene(
   observer.observe(mountEl);
 
   const onVisibilityChange = () => {
-    isVisible = !document.hidden;
-    if (isVisible) {
+    isTabVisible = !document.hidden;
+    if (isActive()) {
       wakeRenderLoop();
     } else if (animId) {
       cancelAnimationFrame(animId);

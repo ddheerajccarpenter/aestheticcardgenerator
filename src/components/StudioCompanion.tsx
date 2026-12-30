@@ -36,13 +36,16 @@ export const StudioCompanion: React.FC = () => {
   const [mood, setMood] = useState<CharacterMood>('idle');
   const [position, setPosition] = useState<Position | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [pointer, setPointer] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [clickAnim, setClickAnim] = useState(false);
   const [wiggleAnim, setWiggleAnim] = useState(false);
   const [emote, setEmote] = useState<string | null>(null);
   const motionPaused = useMotionPaused();
 
   const companionRef = useRef<HTMLDivElement>(null);
+  const avatarRef = useRef<HTMLDivElement>(null);
+  const eyeLayerRef = useRef<SVGGElement>(null);
+  const dragRafRef = useRef<number | null>(null);
+  const latestDragPosRef = useRef<Position | null>(null);
   const dragRef = useRef<{
     startX: number;
     startY: number;
@@ -66,6 +69,7 @@ export const StudioCompanion: React.FC = () => {
 
   useEffect(() => {
     return () => {
+      if (dragRafRef.current !== null) cancelAnimationFrame(dragRafRef.current);
       timersRef.current.forEach(clearTimeout);
       timersRef.current = [];
     };
@@ -128,7 +132,7 @@ export const StudioCompanion: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, [clampCoordinates]);
 
-  // Fine-pointer eye tracking capped at 60fps (skips touch scrolling on phones)
+  // Fine-pointer eye tracking capped at 60fps via direct DOM transforms (zero React re-renders, skips touch)
   useEffect(() => {
     if (motionPaused || mood === 'happy' || mood === 'celebrating') return;
     if (typeof window !== 'undefined' && !(window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false)) {
@@ -139,6 +143,8 @@ export const StudioCompanion: React.FC = () => {
     let lastTs = 0;
     let cachedCenterX = window.innerWidth - 60;
     let cachedCenterY = window.innerHeight - 80;
+    let lastX = 0;
+    let lastY = 0;
 
     const refreshBounds = () => {
       if (!companionRef.current) return;
@@ -164,9 +170,15 @@ export const StudioCompanion: React.FC = () => {
         const clampDist = Math.min(dist, 320) / 320;
         const nextX = (dx / dist) * clampDist;
         const nextY = (dy / dist) * clampDist;
-        setPointer((prev) =>
-          Math.abs(prev.x - nextX) < 0.03 && Math.abs(prev.y - nextY) < 0.03 ? prev : { x: nextX, y: nextY }
-        );
+        if (Math.abs(lastX - nextX) < 0.03 && Math.abs(lastY - nextY) < 0.03) return;
+        lastX = nextX;
+        lastY = nextY;
+        if (eyeLayerRef.current) {
+          eyeLayerRef.current.style.transform = `translate3d(${(nextX * 4.2).toFixed(2)}px, ${(nextY * 3.6).toFixed(2)}px, 0)`;
+        }
+        if (avatarRef.current) {
+          avatarRef.current.style.transform = `rotate(${(nextX * 0.08).toFixed(4)}rad)`;
+        }
       });
     };
 
@@ -202,9 +214,16 @@ export const StudioCompanion: React.FC = () => {
     };
   }, [mood, isDragging, motionPaused, schedule]);
 
-  // 60fps-throttled scroll reaction: curious peek on fast scroll, happy reaction at bottom
+  // 60fps-throttled scroll reaction with cached scrollHeight (zero forced reflow during scroll)
   useEffect(() => {
     let rafId: number | null = null;
+    let totalHeight = document.documentElement.scrollHeight;
+    const measureHeight = () => {
+      totalHeight = document.documentElement.scrollHeight;
+    };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measureHeight) : null;
+    ro?.observe(document.documentElement);
+
     const handleScroll = () => {
       if (document.visibilityState === 'hidden') return;
       const now = performance.now();
@@ -219,7 +238,6 @@ export const StudioCompanion: React.FC = () => {
         lastScrollTs.current = ts;
 
         const scrollBottom = window.innerHeight + y;
-        const totalHeight = document.documentElement.scrollHeight;
         if (totalHeight > window.innerHeight + 100 && scrollBottom >= totalHeight - 90) {
           if (!hasTriggeredEndScroll.current) {
             hasTriggeredEndScroll.current = true;
@@ -246,9 +264,12 @@ export const StudioCompanion: React.FC = () => {
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', measureHeight, { passive: true });
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
+      ro?.disconnect();
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', measureHeight);
     };
   }, [motionPaused, mood, schedule]);
 
@@ -293,7 +314,16 @@ export const StudioCompanion: React.FC = () => {
     const dx = e.clientX - dragRef.current.startX;
     const dy = e.clientY - dragRef.current.startY;
     if (Math.hypot(dx, dy) > 4) dragRef.current.hasMoved = true;
-    setPosition(clampCoordinates(dragRef.current.origX + dx, dragRef.current.origY + dy));
+    latestDragPosRef.current = clampCoordinates(dragRef.current.origX + dx, dragRef.current.origY + dy);
+    if (dragRafRef.current === null) {
+      dragRafRef.current = requestAnimationFrame(() => {
+        dragRafRef.current = null;
+        const next = latestDragPosRef.current;
+        if (next && companionRef.current) {
+          companionRef.current.style.transform = `translate3d(${next.x}px, ${next.y}px, 0)`;
+        }
+      });
+    }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -301,6 +331,11 @@ export const StudioCompanion: React.FC = () => {
     if (!drag) return;
     const wasMoved = drag.hasMoved;
     dragRef.current = null;
+    if (dragRafRef.current !== null) {
+      cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
+    latestDragPosRef.current = null;
     setIsDragging(false);
     try {
       (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
@@ -340,10 +375,6 @@ export const StudioCompanion: React.FC = () => {
     schedule(() => setMood('idle'), 1100);
   };
 
-  const pupilOffsetX = pointer.x * 7;
-  const pupilOffsetY = pointer.y * 6;
-  const headTilt = pointer.x * 0.08;
-
   return (
     <aside
       ref={companionRef}
@@ -354,12 +385,13 @@ export const StudioCompanion: React.FC = () => {
       onPointerCancel={handlePointerUp}
       style={{
         position: 'fixed',
-        left: position ? `${position.x}px` : undefined,
-        top: position ? `${position.y}px` : undefined,
+        left: position ? 0 : undefined,
+        top: position ? 0 : undefined,
+        transform: position ? `translate3d(${position.x}px, ${position.y}px, 0)` : undefined,
         bottom: position ? undefined : '5rem',
         right: position ? undefined : '1rem',
         touchAction: 'none',
-        transition: isDragging ? 'none' : 'left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1)',
+        transition: isDragging ? 'none' : 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)',
       }}
       className={`fixed z-40 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
     >
@@ -374,6 +406,7 @@ export const StudioCompanion: React.FC = () => {
         )}
 
         <div
+          ref={avatarRef}
           onClick={handleCharacterClick}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -391,7 +424,6 @@ export const StudioCompanion: React.FC = () => {
               ? 'animate-companion-wiggle'
               : ''
           }`}
-          style={{ transform: `rotate(${headTilt}rad)` }}
         >
           <svg viewBox="0 0 100 100" className="w-full h-full" aria-hidden="true">
             <rect width="100" height="100" fill="var(--app-surface-secondary, #241b22)" />
@@ -400,32 +432,34 @@ export const StudioCompanion: React.FC = () => {
             <circle cx="44" cy="40" r="18" fill="#fdfaf6" />
             <circle cx="58" cy="40" r="16" fill="#fdfaf6" />
             <rect x="34" y="48" width="32" height="24" fill="#fdfaf6" />
-            {mood === 'happy' || mood === 'celebrating' ? (
-              <>
-                <path d="M 35 48 Q 40 42 45 48" fill="none" stroke="#382732" strokeWidth="2.5" strokeLinecap="round" />
-                <path d="M 55 48 Q 60 42 65 48" fill="none" stroke="#382732" strokeWidth="2.5" strokeLinecap="round" />
-              </>
-            ) : mood === 'winking' ? (
-              <>
-                <path d="M 35 48 Q 40 44 45 48" fill="none" stroke="#382732" strokeWidth="2.5" strokeLinecap="round" />
-                <circle cx={62 + pupilOffsetX * 0.6} cy={48 + pupilOffsetY * 0.6} r="3.5" fill="#382732" />
-                <circle cx={63 + pupilOffsetX * 0.6} cy={47 + pupilOffsetY * 0.6} r="1.2" fill="#ffffff" />
-              </>
-            ) : mood === 'surprised' ? (
-              <>
-                <circle cx={38 + pupilOffsetX * 0.6} cy={47 + pupilOffsetY * 0.6} r="4.4" fill="#382732" />
-                <circle cx={62 + pupilOffsetX * 0.6} cy={47 + pupilOffsetY * 0.6} r="4.4" fill="#382732" />
-                <circle cx={39.5 + pupilOffsetX * 0.6} cy={45.5 + pupilOffsetY * 0.6} r="1.5" fill="#ffffff" />
-                <circle cx={63.5 + pupilOffsetX * 0.6} cy={45.5 + pupilOffsetY * 0.6} r="1.5" fill="#ffffff" />
-              </>
-            ) : (
-              <>
-                <circle cx={38 + pupilOffsetX * 0.6} cy={48 + pupilOffsetY * 0.6} r="3.5" fill="#382732" />
-                <circle cx={62 + pupilOffsetX * 0.6} cy={48 + pupilOffsetY * 0.6} r="3.5" fill="#382732" />
-                <circle cx={39 + pupilOffsetX * 0.6} cy={47 + pupilOffsetY * 0.6} r="1.2" fill="#ffffff" />
-                <circle cx={63 + pupilOffsetX * 0.6} cy={47 + pupilOffsetY * 0.6} r="1.2" fill="#ffffff" />
-              </>
-            )}
+            <g ref={eyeLayerRef}>
+              {mood === 'happy' || mood === 'celebrating' ? (
+                <>
+                  <path d="M 35 48 Q 40 42 45 48" fill="none" stroke="#382732" strokeWidth="2.5" strokeLinecap="round" />
+                  <path d="M 55 48 Q 60 42 65 48" fill="none" stroke="#382732" strokeWidth="2.5" strokeLinecap="round" />
+                </>
+              ) : mood === 'winking' ? (
+                <>
+                  <path d="M 35 48 Q 40 44 45 48" fill="none" stroke="#382732" strokeWidth="2.5" strokeLinecap="round" />
+                  <circle cx="62" cy="48" r="3.5" fill="#382732" />
+                  <circle cx="63" cy="47" r="1.2" fill="#ffffff" />
+                </>
+              ) : mood === 'surprised' ? (
+                <>
+                  <circle cx="38" cy="47" r="4.4" fill="#382732" />
+                  <circle cx="62" cy="47" r="4.4" fill="#382732" />
+                  <circle cx="39.5" cy="45.5" r="1.5" fill="#ffffff" />
+                  <circle cx="63.5" cy="45.5" r="1.5" fill="#ffffff" />
+                </>
+              ) : (
+                <>
+                  <circle cx="38" cy="48" r="3.5" fill="#382732" />
+                  <circle cx="62" cy="48" r="3.5" fill="#382732" />
+                  <circle cx="39" cy="47" r="1.2" fill="#ffffff" />
+                  <circle cx="63" cy="47" r="1.2" fill="#ffffff" />
+                </>
+              )}
+            </g>
             <circle cx="33" cy="57" r="5" fill="#f472b6" opacity="0.6" />
             <circle cx="67" cy="57" r="5" fill="#f472b6" opacity="0.6" />
             {mood === 'surprised' ? (

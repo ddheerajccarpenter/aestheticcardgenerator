@@ -166,7 +166,7 @@ test('Studio Companion: Click debouncing, expressions cycle, squash animation, f
 
   // 60fps-throttled pointer tracking & drag settle
   assert.ok(companionSrc.includes('FRAME_BUDGET_MS = 1000 / 60'), 'Companion pointer and scroll handlers must cap at 60fps');
-  assert.ok(companionSrc.includes("isDragging ? 'none' : 'left 0.24s"), 'Must provide smooth settle when releasing drag');
+  assert.ok(companionSrc.includes("isDragging ? 'none' : 'transform 0.24s"), 'Must provide smooth GPU-composited settle when releasing drag');
   assert.ok(companionSrc.includes('animate-companion-wiggle'), 'Must support curiosity wiggle animation');
 
   // CSS animations definitions

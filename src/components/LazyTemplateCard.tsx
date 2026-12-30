@@ -2,19 +2,34 @@ import React, { useEffect, useRef, useState } from 'react';
 import { getStageInnerWidth } from '../utils/templateAspectRatio';
 
 const observerCallbacks = new WeakMap<Element, () => void>();
+const pendingReveals: Array<() => void> = [];
+let revealRafId: number | null = null;
 let sharedObserver: IntersectionObserver | null = null;
+
+function flushPendingReveals() {
+  revealRafId = null;
+  const batch = pendingReveals.splice(0, pendingReveals.length);
+  for (const reveal of batch) reveal();
+}
 
 function getSharedObserver(): IntersectionObserver | null {
   if (typeof IntersectionObserver === 'undefined') return null;
   if (!sharedObserver) {
     sharedObserver = new IntersectionObserver(
       (entries) => {
+        let queued = false;
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           const reveal = observerCallbacks.get(entry.target);
           sharedObserver?.unobserve(entry.target);
           observerCallbacks.delete(entry.target);
-          reveal?.();
+          if (reveal) {
+            pendingReveals.push(reveal);
+            queued = true;
+          }
+        }
+        if (queued && revealRafId === null) {
+          revealRafId = window.requestAnimationFrame(flushPendingReveals);
         }
       },
       { rootMargin: '240px 0px', threshold: 0.05 }
@@ -44,9 +59,13 @@ const LazyTemplateCardInner: React.FC<{
       setInView(true);
       return;
     }
-    observerCallbacks.set(node, () => setInView(true));
+    let cancelled = false;
+    observerCallbacks.set(node, () => {
+      if (!cancelled) setInView(true);
+    });
     io.observe(node);
     return () => {
+      cancelled = true;
       io.unobserve(node);
       observerCallbacks.delete(node);
     };

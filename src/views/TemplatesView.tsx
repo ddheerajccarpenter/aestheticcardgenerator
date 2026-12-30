@@ -148,6 +148,15 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
     });
   }, [activeCategory, searchQuery]);
 
+  const templateById = useMemo(
+    () => new Map(filteredTemplates.map((t) => [t.id, t])),
+    [filteredTemplates]
+  );
+  const selectedCompareIds = useMemo(
+    () => new Set(selectedForCompare.map((t) => t.id)),
+    [selectedForCompare]
+  );
+
   useEffect(() => {
     return observeScrollReveal(gridRef.current, '[data-reveal-card]', {
       staggerMs: 36,
@@ -181,7 +190,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
         const templateId = closest.target.getAttribute('data-template-id');
         if (!templateId) return;
 
-        const matched = filteredTemplates.find((t) => t.id === templateId);
+        const matched = templateById.get(templateId);
         if (!matched) return;
 
         if (timer) clearTimeout(timer);
@@ -203,7 +212,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
       observer.disconnect();
       if (timer) clearTimeout(timer);
     };
-  }, [filteredTemplates, isLight, ambientEnabled]);
+  }, [templateById, isLight, ambientEnabled]);
 
   return (
     <div className="w-full pt-8 sm:pt-12 pb-28 md:pb-20 text-[var(--app-text-primary)] transition-colors duration-200">
@@ -324,7 +333,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
         ) : (
           <div ref={gridRef} className="columns-1 md:columns-2 xl:columns-3 gap-5 [column-fill:_balance]">
             {filteredTemplates.map((template, index) => {
-              const isSelected = selectedForCompare.some((t) => t.id === template.id);
+              const isSelected = selectedCompareIds.has(template.id);
 
               return (
                 <article

@@ -37,37 +37,40 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenShortcuts,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [navGlider, setNavGlider] = useState<{ x: number; w: number; visible: boolean }>({ x: 0, w: 0, visible: false });
   const motionPaused = useMotionPaused();
   const cardGlow = useCardGlowEnabled();
   const scrollBarRef = useRef<HTMLDivElement | null>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
   const themeIconRef = useRef<HTMLSpanElement | null>(null);
   const desktopNavRef = useRef<HTMLElement | null>(null);
+  const navGliderRef = useRef<HTMLSpanElement | null>(null);
 
   const moveNavGlider = (el: HTMLElement | null) => {
-    const nav = desktopNavRef.current;
-    if (!nav || !el) return;
-    setNavGlider({ x: el.offsetLeft, w: el.offsetWidth, visible: true });
+    const glider = navGliderRef.current;
+    if (!desktopNavRef.current || !glider || !el) return;
+    glider.style.transform = `translate3d(${el.offsetLeft}px, 0, 0) scaleX(${el.offsetWidth / 100})`;
+    glider.style.opacity = '1';
+  };
+
+  const hideNavGlider = () => {
+    if (navGliderRef.current) navGliderRef.current.style.opacity = '0';
   };
 
   useEffect(() => {
     const bar = scrollBarRef.current;
     if (!bar) return;
     let rafId: number | null = null;
-    let lastTs = 0;
     let maxScroll = 1;
     const measure = () => {
       maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     };
     const update = () => {
       rafId = null;
-      lastTs = performance.now();
       const p = maxScroll <= 24 ? 0 : Math.min(1, Math.max(0, window.scrollY / maxScroll));
       bar.style.setProperty('--page-scroll', p.toFixed(4));
     };
     const onScroll = () => {
-      if (rafId !== null || performance.now() - lastTs < 1000 / 60) return;
+      if (rafId !== null) return;
       rafId = window.requestAnimationFrame(update);
     };
     const onResize = () => {
@@ -158,16 +161,13 @@ export const Header: React.FC<HeaderProps> = ({
         <nav
           ref={desktopNavRef}
           aria-label="Primary"
-          onMouseLeave={() => setNavGlider((prev) => ({ ...prev, visible: false }))}
+          onMouseLeave={hideNavGlider}
           className="relative hidden min-w-0 items-center gap-1 md:flex"
         >
           <span
+            ref={navGliderRef}
             aria-hidden="true"
-            style={{
-              width: `${navGlider.w}px`,
-              transform: `translate3d(${navGlider.x}px, 0, 0)`,
-              opacity: navGlider.visible ? 1 : 0,
-            }}
+            style={{ width: '100px', transform: 'translate3d(0px, 0, 0) scaleX(0)', opacity: 0 }}
             className="nav-pill-glider top-1 bottom-1 left-0 z-0"
           />
           {links.map(({ label, path, icon: Icon, active }) => (
@@ -177,7 +177,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-current={active ? 'page' : undefined}
               onMouseEnter={(e) => moveNavGlider(e.currentTarget)}
               onFocus={(e) => moveNavGlider(e.currentTarget)}
-              onBlur={() => setNavGlider((prev) => ({ ...prev, visible: false }))}
+              onBlur={hideNavGlider}
               className={`editorial-link-underline relative z-10 inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] lg:gap-2 lg:px-3 ${active ? 'border-[var(--app-accent)] text-[var(--app-text-primary)]' : 'border-transparent text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]'}`}
             >
               <Icon className="hidden h-4 w-4 lg:block" aria-hidden="true" />

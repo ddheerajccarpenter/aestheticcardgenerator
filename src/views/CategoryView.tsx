@@ -104,7 +104,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
                 key={template.id}
                 data-reveal-card
                 style={getCardGlowStyle(template)}
-                className="studio-panel card-glow-frame group flex flex-col overflow-hidden !rounded-[20px]"
+                className="gpu-gallery-item studio-panel card-glow-frame group flex flex-col overflow-hidden !rounded-[20px]"
               >
                 <div className="p-3 pb-0">
                   <a

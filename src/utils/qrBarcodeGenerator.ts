@@ -349,6 +349,19 @@ export function encodeQrMatrix(payload: string): boolean[][] {
   return bestMatrix;
 }
 
+const MAX_SVG_CACHE_ENTRIES = 128;
+const qrSvgCache = new Map<string, string>();
+const barcodeSvgCache = new Map<string, string>();
+
+function setBoundedCache(cache: Map<string, string>, key: string, value: string): string {
+  if (cache.size >= MAX_SVG_CACHE_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(key, value);
+  return value;
+}
+
 /**
  * Generates a scannable ISO/IEC 18004 QR code SVG data URL with a 4-module quiet zone.
  */
@@ -359,6 +372,9 @@ export function generateQrCodeSvg(
   const safePayload = typeof payload === 'string' ? payload : 'https://aestheticcardgenerator.pages.dev';
   const fill = safeSvgFill(options.fill);
   const bg = options.bg ? escapeXml(sanitizeColor(options.bg, '#ffffff')) : '#ffffff';
+  const cacheKey = `${safePayload}\0${fill}\0${bg}\0${options.showLabel ? '1' : '0'}`;
+  const cached = qrSvgCache.get(cacheKey);
+  if (cached) return cached;
   const matrix = encodeQrMatrix(safePayload);
   const size = matrix.length;
   const quiet = 4;
@@ -385,9 +401,13 @@ export function generateQrCodeSvg(
     : '';
   const vbH = options.showLabel ? vbW + 3.2 : vbW;
 
-  return `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW} ${vbH}" shape-rendering="crispEdges"><rect width="${vbW}" height="${vbH}" fill="${bg}"/><path fill="${fill}" d="${pathParts.join('')}"/>${labelSvg}</svg>`
-  )}`;
+  return setBoundedCache(
+    qrSvgCache,
+    cacheKey,
+    `data:image/svg+xml;utf8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW} ${vbH}" shape-rendering="crispEdges"><rect width="${vbW}" height="${vbH}" fill="${bg}"/><path fill="${fill}" d="${pathParts.join('')}"/>${labelSvg}</svg>`
+    )}`
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -435,6 +455,10 @@ export function generateBarcodeSvg(
   const fill = safeSvgFill(options.fill);
   const rawPayload = typeof payload === 'string' && payload.length > 0 ? payload : 'ACS-89420';
   const safePayload = rawPayload.slice(0, MAX_BARCODE_CHARS);
+  const showLabel = options.showLabel !== false;
+  const cacheKey = `${safePayload}\0${fill}\0${showLabel ? '1' : '0'}`;
+  const cached = barcodeSvgCache.get(cacheKey);
+  if (cached) return cached;
   const values = encodeCode128BValues(safePayload);
 
   const quiet = 10;
@@ -454,13 +478,16 @@ export function generateBarcodeSvg(
   }
 
   const totalWidth = currentX + quiet;
-  const showLabel = options.showLabel !== false;
   const labelSvg = showLabel
     ? `<text x="${totalWidth / 2}" y="56" font-family="monospace" font-size="8" font-weight="bold" letter-spacing="1.5" text-anchor="middle" fill="${fill}">${escapeXml(safePayload)}</text>`
     : '';
   const totalHeight = showLabel ? 62 : 48;
 
-  return `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${totalHeight}" shape-rendering="crispEdges"><path fill="${fill}" d="${barPathParts.join('')}"/>${labelSvg}</svg>`
-  )}`;
+  return setBoundedCache(
+    barcodeSvgCache,
+    cacheKey,
+    `data:image/svg+xml;utf8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${totalHeight}" shape-rendering="crispEdges"><path fill="${fill}" d="${barPathParts.join('')}"/>${labelSvg}</svg>`
+    )}`
+  );
 }

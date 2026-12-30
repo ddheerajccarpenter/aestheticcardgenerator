@@ -157,10 +157,11 @@ const renderObject = (object: CanvasObject, doc: CanvasDocument) => {
 };
 
 const UnifiedCardThumbnailInner: React.FC<UnifiedCardThumbnailProps> = ({ template, className = '', onClick }) => {
-  const document = useMemo(
-    () => template.canvasDoc?.objects.length ? template.canvasDoc : templateToCanvasDoc(template),
-    [template]
-  );
+  const { document, sortedObjects } = useMemo(() => {
+    const doc = template.canvasDoc?.objects.length ? template.canvasDoc : templateToCanvasDoc(template);
+    const sorted = doc.objects.slice().sort((a, b) => a.zIndex - b.zIndex);
+    return { document: doc, sortedObjects: sorted };
+  }, [template]);
   const safeDocW = Number.isFinite(document.canvasWidth) && document.canvasWidth > 0 ? document.canvasWidth : 960;
   const safeDocH = Number.isFinite(document.canvasHeight) && document.canvasHeight > 0 ? document.canvasHeight : 600;
 
@@ -174,7 +175,7 @@ const UnifiedCardThumbnailInner: React.FC<UnifiedCardThumbnailProps> = ({ templa
       {!template.canvasDoc?.objects.length && template.showGrain && (
         <div className="card-noise pointer-events-none absolute inset-0 z-[2]" style={{ opacity: template.textureIntensity ?? 0.12 }} />
       )}
-      {document.objects.slice().sort((a, b) => a.zIndex - b.zIndex).map((object) => renderObject(object, document))}
+      {sortedObjects.map((object) => renderObject(object, document))}
     </div>
   );
 };

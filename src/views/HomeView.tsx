@@ -49,6 +49,67 @@ const getEditorHref = (template: CardTemplate) => {
   return `${base}?template=${encodeURIComponent(template.id)}`;
 };
 
+const HomeGalleryGrid = React.memo<{
+  cards: CardTemplate[];
+  galleryLayout: 'roomy' | 'compact';
+  theme: 'dark' | 'light';
+  gridRef: React.RefObject<HTMLDivElement | null>;
+}>(({ cards, galleryLayout, theme, gridRef }) => (
+  <div
+    ref={gridRef}
+    className={`grid items-stretch ${galleryLayout === 'compact' ? 'grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1 gap-x-6 gap-y-8 min-[520px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'}`}
+  >
+    {cards.map((card, index) => (
+      <article
+        key={card.id}
+        data-reveal-card
+        className="gpu-gallery-item group relative flex min-w-0 flex-col"
+      >
+        <a
+          href={`/card/${card.id}`}
+          aria-label={`View ${card.title}`}
+          onPointerMove={handleTiltPointerMove}
+          onPointerLeave={handleTiltPointerLeave}
+          style={getCardGlowStyle(card)}
+          className="card-tilt-surface relative block w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
+        >
+          <LazyTemplateCard
+            aspectRatio={getTemplateAspectRatio(card)}
+            stageRatio={1}
+            eager={index < 8}
+            stageClassName={`rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-[var(--app-surface)] transition-colors group-hover:border-[var(--app-border-strong)] ${galleryLayout === 'compact' ? 'p-3.5' : 'p-5'}`}
+            className="card-tilt-glint card-glow-frame overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
+          >
+            <UnifiedCardThumbnail template={card} isLight={theme === 'light'} className="h-full w-full" />
+          </LazyTemplateCard>
+          <span className="pointer-events-none absolute right-2.5 bottom-2.5 z-30 rounded-md border border-[var(--app-border-subtle)] bg-[var(--app-bg)]/95 px-2 py-0.5 text-[11px] font-medium text-[var(--app-text-secondary)] opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0">
+            {card.categoryLabel || card.tag || 'Template'}
+          </span>
+        </a>
+
+        <a
+          href={`/card/${card.id}`}
+          title={card.title}
+          aria-label={card.title}
+          className="mt-3 block truncate text-[15px] font-medium text-[var(--app-text-primary)] group-hover:text-[var(--app-accent)] transition-colors"
+        >
+          {card.title}
+        </a>
+
+        <div className="mt-2.5 flex items-center gap-2">
+          <a
+            href={getEditorHref(card)}
+            aria-label={`Edit ${card.title}`}
+            className="btn-sheen inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] px-3 text-[13px] font-medium text-[var(--app-text-primary)] transition-colors hover:bg-[var(--app-surface-secondary)] hover:border-[var(--app-border-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] interactive-tactile"
+          >
+            <span>Edit card</span>
+          </a>
+        </div>
+      </article>
+    ))}
+  </div>
+));
+
 export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
   const [galleryLayout, setGalleryLayout] = useState<'roomy' | 'compact'>('roomy');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -56,18 +117,19 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
   const [quickTopic, setQuickTopic] = useState<(typeof QUICK_SEARCH_TOPICS)[number]>('all');
   const [activeHeroIdx, setActiveHeroIdx] = useState(0);
   const [activeSwatchId, setActiveSwatchId] = useState<string | null>(null);
-  const [dragOffsetX, setDragOffsetX] = useState(0);
-  const [catGlider, setCatGlider] = useState<{ x: number; w: number; visible: boolean }>({ x: 0, w: 0, visible: false });
 
   const heroSectionRef = useRef<HTMLElement | null>(null);
   const heroStageRef = useRef<HTMLDivElement | null>(null);
+  const heroFrontRef = useRef<HTMLDivElement | null>(null);
   const heroCropRef = useRef<SVGSVGElement | null>(null);
   const swatchStripRef = useRef<HTMLDivElement | null>(null);
   const galleryGridRef = useRef<HTMLDivElement | null>(null);
   const catNavRef = useRef<HTMLElement | null>(null);
+  const catGliderRef = useRef<HTMLSpanElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const dragStartXRef = useRef<number | null>(null);
   const dragOffsetRef = useRef(0);
+  const dragRafRef = useRef<number | null>(null);
   const didSwipeRef = useRef(false);
 
   const heroTemplates = useMemo(() => PRESET_TEMPLATES.slice(0, 4), []);
@@ -168,10 +230,21 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
   };
 
   const moveCategoryGlider = (el: HTMLElement | null) => {
-    const nav = catNavRef.current;
-    if (!nav || !el) return;
-    setCatGlider({ x: el.offsetLeft, w: el.offsetWidth, visible: true });
+    const glider = catGliderRef.current;
+    if (!catNavRef.current || !glider || !el) return;
+    glider.style.transform = `translate3d(${el.offsetLeft}px, 0, 0) scaleX(${el.offsetWidth / 100})`;
+    glider.style.opacity = '1';
   };
+
+  const hideCategoryGlider = () => {
+    if (catGliderRef.current) catGliderRef.current.style.opacity = '0';
+  };
+
+  useEffect(() => {
+    return () => {
+      if (dragRafRef.current !== null) cancelAnimationFrame(dragRafRef.current);
+    };
+  }, []);
 
   const frontTemplate = heroTemplates[activeHeroIdx];
   const leftTemplate = heroTemplates[(activeHeroIdx + 1) % heroTemplates.length];
@@ -270,7 +343,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   transform: 'rotate(-6deg)',
                   ...getCardGlowStyle(leftTemplate),
                 }}
-                className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color,box-shadow] duration-200 hover:border-[var(--app-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
+                className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color] duration-200 hover:border-[var(--app-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
               >
                 <LazyTemplateCard aspectRatio={getTemplateAspectRatio(leftTemplate)} eager>
                   <UnifiedCardThumbnail template={leftTemplate} isLight={theme === 'light'} className="h-full w-full pointer-events-none" />
@@ -291,7 +364,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   transform: 'rotate(5deg)',
                   ...getCardGlowStyle(rightTemplate),
                 }}
-                className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color,box-shadow] duration-200 hover:border-[var(--app-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
+                className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color] duration-200 hover:border-[var(--app-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
               >
                 <LazyTemplateCard aspectRatio={getTemplateAspectRatio(rightTemplate)} eager>
                   <UnifiedCardThumbnail template={rightTemplate} isLight={theme === 'light'} className="h-full w-full pointer-events-none" />
@@ -303,6 +376,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
           {frontTemplate && (
             <div className="pointer-events-none relative sm:absolute mx-auto sm:left-[22%] sm:top-1/2 sm:-translate-y-1/2 z-20 flex aspect-square w-[86%] sm:w-[58%] items-center justify-center">
               <div
+                ref={heroFrontRef}
                 data-deck-card
                 data-deck-front
                 onPointerDown={(e) => {
@@ -318,14 +392,27 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   const delta = Math.max(-64, Math.min(64, raw));
                   dragOffsetRef.current = delta;
                   if (Math.abs(raw) > 12) didSwipeRef.current = true;
-                  if (!isReducedMotion()) setDragOffsetX(delta);
+                  if (!isReducedMotion() && dragRafRef.current === null) {
+                    dragRafRef.current = requestAnimationFrame(() => {
+                      dragRafRef.current = null;
+                      if (heroFrontRef.current) {
+                        const d = dragOffsetRef.current;
+                        heroFrontRef.current.style.transform =
+                          d !== 0 ? `translate3d(${d}px, 0, 0) rotate(${(d * 0.06).toFixed(2)}deg)` : '';
+                      }
+                    });
+                  }
                 }}
                 onPointerUp={(e) => {
                   if (dragStartXRef.current === null) return;
                   const delta = dragOffsetRef.current;
                   dragStartXRef.current = null;
                   dragOffsetRef.current = 0;
-                  setDragOffsetX(0);
+                  if (dragRafRef.current !== null) {
+                    cancelAnimationFrame(dragRafRef.current);
+                    dragRafRef.current = null;
+                  }
+                  if (heroFrontRef.current) heroFrontRef.current.style.transform = '';
                   try { e.currentTarget.releasePointerCapture?.(e.pointerId); } catch { /* capture already released */ }
                   if (delta < -38) cycleHeroCard(activeHeroIdx + 1, 1);
                   else if (delta > 38) cycleHeroCard(activeHeroIdx - 1, -1);
@@ -334,14 +421,15 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   dragStartXRef.current = null;
                   dragOffsetRef.current = 0;
                   didSwipeRef.current = false;
-                  setDragOffsetX(0);
+                  if (dragRafRef.current !== null) {
+                    cancelAnimationFrame(dragRafRef.current);
+                    dragRafRef.current = null;
+                  }
+                  if (heroFrontRef.current) heroFrontRef.current.style.transform = '';
                   try { e.currentTarget.releasePointerCapture?.(e.pointerId); } catch { /* capture already released */ }
                 }}
                 style={{
                   width: getStageInnerWidth(getTemplateAspectRatio(frontTemplate)),
-                  transform: dragOffsetX !== 0
-                    ? `translate3d(${dragOffsetX}px, 0, 0) rotate(${(dragOffsetX * 0.06).toFixed(2)}deg)`
-                    : undefined,
                 }}
                 className="pointer-events-auto touch-pan-y transition-transform duration-150 ease-out"
               >
@@ -485,16 +573,13 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
             <nav
               ref={catNavRef}
               aria-label="Category pages"
-              onMouseLeave={() => setCatGlider((prev) => ({ ...prev, visible: false }))}
+              onMouseLeave={hideCategoryGlider}
               className="relative flex min-w-0 flex-wrap items-center gap-2"
             >
               <span
+                ref={catGliderRef}
                 aria-hidden="true"
-                style={{
-                  width: `${catGlider.w}px`,
-                  transform: `translate3d(${catGlider.x}px, 0, 0)`,
-                  opacity: catGlider.visible ? 1 : 0,
-                }}
+                style={{ width: '100px', transform: 'translate3d(0px, 0, 0) scaleX(0)', opacity: 0 }}
                 className="nav-pill-glider top-0 bottom-0 left-0 z-0 border border-[var(--app-border-strong)]"
               />
               {CATEGORY_LINKS.map((item) => (
@@ -503,7 +588,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   href={item.href}
                   onMouseEnter={(e) => moveCategoryGlider(e.currentTarget)}
                   onFocus={(e) => moveCategoryGlider(e.currentTarget)}
-                  onBlur={() => setCatGlider((prev) => ({ ...prev, visible: false }))}
+                  onBlur={hideCategoryGlider}
                   className={`relative z-10 min-h-[44px] inline-flex items-center shrink-0 rounded-lg px-3.5 py-2 text-[13px] font-medium transition-colors interactive-tactile focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] ${
                     item.active
                       ? 'bg-[var(--app-accent)] text-[var(--app-accent-ink)]'
@@ -649,59 +734,12 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
             </button>
           </div>
         ) : (
-          <div
-            ref={galleryGridRef}
-            className={`grid items-stretch ${galleryLayout === 'compact' ? 'grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1 gap-x-6 gap-y-8 min-[520px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'}`}
-          >
-            {filteredCards.map((card, index) => (
-              <article
-                key={card.id}
-                data-reveal-card
-                className="gpu-gallery-item group relative flex min-w-0 flex-col"
-              >
-                <a
-                  href={`/card/${card.id}`}
-                  aria-label={`View ${card.title}`}
-                  onPointerMove={handleTiltPointerMove}
-                  onPointerLeave={handleTiltPointerLeave}
-                  style={getCardGlowStyle(card)}
-                  className="card-tilt-surface relative block w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
-                >
-                  <LazyTemplateCard
-                    aspectRatio={getTemplateAspectRatio(card)}
-                    stageRatio={1}
-                    eager={index < 8}
-                    stageClassName={`rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-[var(--app-surface)] transition-colors group-hover:border-[var(--app-border-strong)] ${galleryLayout === 'compact' ? 'p-3.5' : 'p-5'}`}
-                    className="card-tilt-glint card-glow-frame overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
-                  >
-                    <UnifiedCardThumbnail template={card} isLight={theme === 'light'} className="h-full w-full" />
-                  </LazyTemplateCard>
-                  <span className="pointer-events-none absolute right-2.5 bottom-2.5 z-30 rounded-md border border-[var(--app-border-subtle)] bg-[var(--app-bg)]/95 px-2 py-0.5 text-[11px] font-medium text-[var(--app-text-secondary)] opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0">
-                    {card.categoryLabel || card.tag || 'Template'}
-                  </span>
-                </a>
-
-                <a
-                  href={`/card/${card.id}`}
-                  title={card.title}
-                  aria-label={card.title}
-                  className="mt-3 block truncate text-[15px] font-medium text-[var(--app-text-primary)] group-hover:text-[var(--app-accent)] transition-colors"
-                >
-                  {card.title}
-                </a>
-
-                <div className="mt-2.5 flex items-center gap-2">
-                  <a
-                    href={getEditorHref(card)}
-                    aria-label={`Edit ${card.title}`}
-                    className="btn-sheen inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] px-3 text-[13px] font-medium text-[var(--app-text-primary)] transition-colors hover:bg-[var(--app-surface-secondary)] hover:border-[var(--app-border-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] interactive-tactile"
-                  >
-                    <span>Edit card</span>
-                  </a>
-                </div>
-              </article>
-            ))}
-          </div>
+          <HomeGalleryGrid
+            cards={filteredCards}
+            galleryLayout={galleryLayout}
+            theme={theme}
+            gridRef={galleryGridRef}
+          />
         )}
       </section>
 

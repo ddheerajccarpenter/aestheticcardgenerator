@@ -711,6 +711,10 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
     return doc.objects.find((o) => o.id === selectedId) || null;
   }, [doc.objects, selectedId]);
 
+  const sortedObjects = useMemo(() => {
+    return doc.objects.slice().sort((a, b) => a.zIndex - b.zIndex);
+  }, [doc.objects]);
+
   // Toast notifier
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -1212,147 +1216,164 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
   // Global pointer move & up handlers (Supports mouse, touch, and stylus)
   useEffect(() => {
     let animFrameId: number | null = null;
+    let latestMove: { x: number; y: number; shiftKey: boolean } | null = null;
+
+    const flushPointerMove = () => {
+      animFrameId = null;
+      const move = latestMove;
+      const drag = dragRef.current;
+      if (!move || (!drag.isDragging && !drag.isResizing && !drag.isRotating)) return;
+      const activeId = drag.targetId || selectedId;
+      if (!activeId) return;
+
+      const deltaX = move.x - drag.startX;
+      const deltaY = move.y - drag.startY;
+
+      if (drag.isDragging) {
+        let newX = drag.startObjX + deltaX;
+        let newY = drag.startObjY + deltaY;
+
+        // Snapping if grid enabled
+        if (showGrid) {
+          newX = Math.round(newX / 20) * 20;
+          newY = Math.round(newY / 20) * 20;
+        }
+
+        // Magnetic Smart Snapping (Proximity <= 6px to canvas center & bounding edges)
+        const SNAP_PROXIMITY = 6;
+        const guides: Array<{ orientation: 'x' | 'y'; pos: number }> = [];
+
+        const objW = drag.startWidth;
+        const objH = drag.startHeight;
+
+        // Proximity to Canvas Centers
+        const canvasCenterX = Math.round(docRef.current.canvasWidth / 2);
+        const canvasCenterY = Math.round(docRef.current.canvasHeight / 2);
+        const objCenterX = newX + objW / 2;
+        const objCenterY = newY + objH / 2;
+
+        if (Math.abs(objCenterX - canvasCenterX) <= SNAP_PROXIMITY) {
+          newX = canvasCenterX - objW / 2;
+          guides.push({ orientation: 'x', pos: canvasCenterX });
+        }
+        if (Math.abs(objCenterY - canvasCenterY) <= SNAP_PROXIMITY) {
+          newY = canvasCenterY - objH / 2;
+          guides.push({ orientation: 'y', pos: canvasCenterY });
+        }
+
+        // Proximity to other visible layers
+        for (const other of docRef.current.objects) {
+          if (other.id === activeId || !other.visible) continue;
+
+          if (Math.abs(newX - other.x) <= SNAP_PROXIMITY) {
+            newX = other.x;
+            guides.push({ orientation: 'x', pos: other.x });
+          }
+          if (Math.abs((newX + objW) - (other.x + other.width)) <= SNAP_PROXIMITY) {
+            newX = other.x + other.width - objW;
+            guides.push({ orientation: 'x', pos: other.x + other.width });
+          }
+          if (Math.abs(newY - other.y) <= SNAP_PROXIMITY) {
+            newY = other.y;
+            guides.push({ orientation: 'y', pos: other.y });
+          }
+          if (Math.abs((newY + objH) - (other.y + other.height)) <= SNAP_PROXIMITY) {
+            newY = other.y + other.height - objH;
+            guides.push({ orientation: 'y', pos: other.y + other.height });
+          }
+        }
+
+        setSnapGuides((prev) => {
+          if (
+            prev.length === guides.length &&
+            prev.every((g, i) => g.orientation === guides[i].orientation && g.pos === guides[i].pos)
+          ) {
+            return prev;
+          }
+          return guides;
+        });
+        updateObject(activeId, { x: Math.round(newX), y: Math.round(newY) }, false);
+      } else if (drag.isResizing && drag.handle) {
+        const h = drag.handle;
+        const isCorner = h.length === 2;
+        const currentObj = docRef.current.objects.find((o) => o.id === activeId);
+        const isImage = currentObj?.type === 'image';
+        const isShift = move.shiftKey;
+
+        // Rotation-aware local transform
+        const rad = ((drag.startRotation || 0) * Math.PI) / 180;
+        const cos = Math.cos(-rad);
+        const sin = Math.sin(-rad);
+        const localDx = deltaX * cos - deltaY * sin;
+        const localDy = deltaX * sin + deltaY * cos;
+
+        let newWidth = drag.startWidth;
+        let newHeight = drag.startHeight;
+
+        if (h.includes('e')) newWidth = Math.max(20, Math.min(4096, drag.startWidth + localDx));
+        if (h.includes('w')) newWidth = Math.max(20, Math.min(4096, drag.startWidth - localDx));
+        if (h.includes('s')) newHeight = Math.max(20, Math.min(4096, drag.startHeight + localDy));
+        if (h.includes('n')) newHeight = Math.max(20, Math.min(4096, drag.startHeight - localDy));
+
+        // Lock aspect ratio for images or if shift is held on corner handle
+        if (isCorner && (isImage || isShift) && drag.startWidth > 0 && drag.startHeight > 0) {
+          const origRatio = drag.startWidth / drag.startHeight;
+          if (Math.abs(localDx) > Math.abs(localDy)) {
+            newHeight = Math.max(20, Math.min(4096, Math.round(newWidth / origRatio)));
+          } else {
+            newWidth = Math.max(20, Math.min(4096, Math.round(newHeight * origRatio)));
+          }
+        }
+
+        // Center anchor shift in local coordinates
+        const localCenterDx = (newWidth - drag.startWidth) * (h.includes('w') ? -0.5 : h.includes('e') ? 0.5 : 0);
+        const localCenterDy = (newHeight - drag.startHeight) * (h.includes('n') ? -0.5 : h.includes('s') ? 0.5 : 0);
+
+        // Transform center shift back to world space
+        const cosW = Math.cos(rad);
+        const sinW = Math.sin(rad);
+        const worldCenterDx = localCenterDx * cosW - localCenterDy * sinW;
+        const worldCenterDy = localCenterDx * sinW + localCenterDy * cosW;
+
+        const newCenterX = drag.centerX + worldCenterDx;
+        const newCenterY = drag.centerY + worldCenterDy;
+        const newX = newCenterX - newWidth / 2;
+        const newY = newCenterY - newHeight / 2;
+
+        updateObject(
+          activeId,
+          {
+            x: Math.round(newX),
+            y: Math.round(newY),
+            width: Math.round(newWidth),
+            height: Math.round(newHeight),
+          },
+          false
+        );
+      } else if (drag.isRotating) {
+        const rad = Math.atan2(move.y - drag.centerY, move.x - drag.centerX);
+        let deg = Math.round((rad * 180) / Math.PI) - 90;
+        if (deg < 0) deg += 360;
+        // Snap to 15 degrees if shift key pressed
+        if (move.shiftKey) {
+          deg = Math.round(deg / 15) * 15;
+        }
+        updateObject(activeId, { rotation: deg }, false);
+      }
+    };
 
     const handlePointerMove = (e: PointerEvent) => {
       const drag = dragRef.current;
       if (!drag.isDragging && !drag.isResizing && !drag.isRotating) return;
-      const activeId = drag.targetId || selectedId;
-      if (!activeId) return;
-
       const coords = getCanvasCoords(e);
-      const deltaX = coords.x - drag.startX;
-      const deltaY = coords.y - drag.startY;
-
-      if (animFrameId !== null) cancelAnimationFrame(animFrameId);
-      animFrameId = requestAnimationFrame(() => {
-        animFrameId = null;
-        if (drag.isDragging) {
-          let newX = drag.startObjX + deltaX;
-          let newY = drag.startObjY + deltaY;
-
-          // Snapping if grid enabled
-          if (showGrid) {
-            newX = Math.round(newX / 20) * 20;
-            newY = Math.round(newY / 20) * 20;
-          }
-
-          // Magnetic Smart Snapping (Proximity <= 6px to canvas center & bounding edges)
-          const SNAP_PROXIMITY = 6;
-          const guides: Array<{ orientation: 'x' | 'y'; pos: number }> = [];
-
-          const objW = drag.startWidth;
-          const objH = drag.startHeight;
-
-          // Proximity to Canvas Centers
-          const canvasCenterX = Math.round(docRef.current.canvasWidth / 2);
-          const canvasCenterY = Math.round(docRef.current.canvasHeight / 2);
-          const objCenterX = newX + objW / 2;
-          const objCenterY = newY + objH / 2;
-
-          if (Math.abs(objCenterX - canvasCenterX) <= SNAP_PROXIMITY) {
-            newX = canvasCenterX - objW / 2;
-            guides.push({ orientation: 'x', pos: canvasCenterX });
-          }
-          if (Math.abs(objCenterY - canvasCenterY) <= SNAP_PROXIMITY) {
-            newY = canvasCenterY - objH / 2;
-            guides.push({ orientation: 'y', pos: canvasCenterY });
-          }
-
-          // Proximity to other visible layers
-          for (const other of docRef.current.objects) {
-            if (other.id === activeId || !other.visible) continue;
-
-            if (Math.abs(newX - other.x) <= SNAP_PROXIMITY) {
-              newX = other.x;
-              guides.push({ orientation: 'x', pos: other.x });
-            }
-            if (Math.abs((newX + objW) - (other.x + other.width)) <= SNAP_PROXIMITY) {
-              newX = other.x + other.width - objW;
-              guides.push({ orientation: 'x', pos: other.x + other.width });
-            }
-            if (Math.abs(newY - other.y) <= SNAP_PROXIMITY) {
-              newY = other.y;
-              guides.push({ orientation: 'y', pos: other.y });
-            }
-            if (Math.abs((newY + objH) - (other.y + other.height)) <= SNAP_PROXIMITY) {
-              newY = other.y + other.height - objH;
-              guides.push({ orientation: 'y', pos: other.y + other.height });
-            }
-          }
-
-          setSnapGuides(guides);
-          updateObject(activeId, { x: Math.round(newX), y: Math.round(newY) }, false);
-        } else if (drag.isResizing && drag.handle) {
-          const h = drag.handle;
-          const isCorner = h.length === 2;
-          const currentObj = docRef.current.objects.find((o) => o.id === activeId);
-          const isImage = currentObj?.type === 'image';
-          const isShift = e.shiftKey;
-
-          // Rotation-aware local transform
-          const rad = ((drag.startRotation || 0) * Math.PI) / 180;
-          const cos = Math.cos(-rad);
-          const sin = Math.sin(-rad);
-          const localDx = deltaX * cos - deltaY * sin;
-          const localDy = deltaX * sin + deltaY * cos;
-
-          let newWidth = drag.startWidth;
-          let newHeight = drag.startHeight;
-
-          if (h.includes('e')) newWidth = Math.max(20, Math.min(4096, drag.startWidth + localDx));
-          if (h.includes('w')) newWidth = Math.max(20, Math.min(4096, drag.startWidth - localDx));
-          if (h.includes('s')) newHeight = Math.max(20, Math.min(4096, drag.startHeight + localDy));
-          if (h.includes('n')) newHeight = Math.max(20, Math.min(4096, drag.startHeight - localDy));
-
-          // Lock aspect ratio for images or if shift is held on corner handle
-          if (isCorner && (isImage || isShift) && drag.startWidth > 0 && drag.startHeight > 0) {
-            const origRatio = drag.startWidth / drag.startHeight;
-            if (Math.abs(localDx) > Math.abs(localDy)) {
-              newHeight = Math.max(20, Math.min(4096, Math.round(newWidth / origRatio)));
-            } else {
-              newWidth = Math.max(20, Math.min(4096, Math.round(newHeight * origRatio)));
-            }
-          }
-
-          // Center anchor shift in local coordinates
-          const localCenterDx = (newWidth - drag.startWidth) * (h.includes('w') ? -0.5 : h.includes('e') ? 0.5 : 0);
-          const localCenterDy = (newHeight - drag.startHeight) * (h.includes('n') ? -0.5 : h.includes('s') ? 0.5 : 0);
-
-          // Transform center shift back to world space
-          const cosW = Math.cos(rad);
-          const sinW = Math.sin(rad);
-          const worldCenterDx = localCenterDx * cosW - localCenterDy * sinW;
-          const worldCenterDy = localCenterDx * sinW + localCenterDy * cosW;
-
-          const newCenterX = drag.centerX + worldCenterDx;
-          const newCenterY = drag.centerY + worldCenterDy;
-          const newX = newCenterX - newWidth / 2;
-          const newY = newCenterY - newHeight / 2;
-
-          updateObject(
-            activeId,
-            {
-              x: Math.round(newX),
-              y: Math.round(newY),
-              width: Math.round(newWidth),
-              height: Math.round(newHeight),
-            },
-            false
-          );
-        } else if (drag.isRotating) {
-          const rad = Math.atan2(coords.y - drag.centerY, coords.x - drag.centerX);
-          let deg = Math.round((rad * 180) / Math.PI) - 90;
-          if (deg < 0) deg += 360;
-          // Snap to 15 degrees if shift key pressed
-          if (e.shiftKey) {
-            deg = Math.round(deg / 15) * 15;
-          }
-          updateObject(activeId, { rotation: deg }, false);
-        }
-      });
+      latestMove = { x: coords.x, y: coords.y, shiftKey: e.shiftKey };
+      if (animFrameId === null) {
+        animFrameId = requestAnimationFrame(flushPointerMove);
+      }
     };
 
     const finishPointerDrag = () => {
+      latestMove = null;
       const drag = dragRef.current;
       if (drag.isDragging || drag.isResizing || drag.isRotating) {
         const targetObj = drag.targetId
@@ -1371,7 +1392,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
         drag.isRotating = false;
         drag.targetId = null;
         drag.handle = null;
-        setSnapGuides([]);
+        setSnapGuides((prev) => (prev.length === 0 ? prev : []));
         if (didChange) {
           commitDocumentChange(docRef.current);
         }
@@ -1380,13 +1401,13 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
 
     const handlePointerUp = () => {
       if (animFrameId !== null) {
-        requestAnimationFrame(finishPointerDrag);
-        return;
+        cancelAnimationFrame(animFrameId);
+        flushPointerMove();
       }
       finishPointerDrag();
     };
 
-    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
     return () => {
@@ -2947,8 +2968,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
               ))}
 
               {/* Objects in Z-order */}
-              {[...doc.objects]
-                .sort((a, b) => a.zIndex - b.zIndex)
+              {sortedObjects
                 .map((obj) => {
                   if (!obj.visible) return null;
                   const isSelected = obj.id === selectedId && !exporting;
@@ -6088,7 +6108,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                           }
                         }}
                         style={getCardGlowStyle(tmpl)}
-                        className={`card-glow-frame group rounded-[24px] p-4 flex flex-col justify-between transition-[transform,border-color,background-color,box-shadow] duration-200 hover:-translate-y-0.5 cursor-pointer relative overflow-hidden focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:outline-none ${
+                        className={`card-glow-frame group rounded-[24px] p-4 flex flex-col justify-between transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 cursor-pointer relative overflow-hidden focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:outline-none ${
                           isLight
                             ? 'bg-[#f8f5ef] hover:bg-white'
                             : 'bg-[#1a1713] hover:bg-[#211e19]'
