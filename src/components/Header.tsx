@@ -162,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
           ref={desktopNavRef}
           aria-label="Primary"
           onMouseLeave={hideNavGlider}
-          className="relative hidden min-w-0 items-center gap-1 md:flex"
+          className="relative hidden min-w-0 flex-1 overflow-x-auto scrollbar-none items-center gap-1 md:flex"
         >
           <span
             ref={navGliderRef}
@@ -195,7 +195,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="inline-flex h-11 sm:h-10 w-11 sm:w-auto items-center justify-center gap-1.5 rounded-lg sm:border sm:border-[var(--app-border-subtle)] sm:bg-[var(--app-surface)] sm:px-2.5 text-[var(--app-text-secondary)] transition-colors hover:bg-[var(--app-surface-secondary)] hover:text-[var(--app-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] cursor-pointer"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
-            <kbd className="hidden lg:inline-block rounded border border-[var(--app-border-subtle)] bg-[var(--app-bg)] px-1.5 py-0.5 font-mono text-xs text-[var(--app-text-muted)]">
+            <kbd dir="ltr" className="hidden lg:inline-block rounded border border-[var(--app-border-subtle)] bg-[var(--app-bg)] px-1.5 py-0.5 font-mono text-xs text-[var(--app-text-muted)]">
               ⌘K
             </kbd>
           </button>
@@ -234,7 +234,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </button>
-          <a href="/create" className="btn-sheen interactive-tactile hidden sm:inline-flex min-h-[44px] h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--app-accent)] px-3 text-[13px] font-semibold text-[var(--app-accent-ink)] transition-colors hover:bg-[var(--app-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] sm:ml-1 md:px-3.5">
+          <a href="/create" className="btn-sheen interactive-tactile hidden sm:inline-flex min-h-[44px] h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--app-accent)] px-3 text-[13px] font-semibold text-[var(--app-accent-ink)] transition-colors hover:bg-[var(--app-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] sm:ms-1 md:px-3.5">
             <span>Create card</span>
             <Plus className="h-4 w-4" aria-hidden="true" />
           </a>

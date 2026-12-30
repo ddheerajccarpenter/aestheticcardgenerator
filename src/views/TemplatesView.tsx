@@ -21,6 +21,8 @@ import { LazyTemplateCard } from '../components/LazyTemplateCard';
 import { getTemplateAmbientTones } from '../utils/templateAmbient';
 import { setAmbientTones, setAmbientEnabled, getAmbientState } from '../engines/ambientAtmosphere';
 import { getCardGlowStyle } from '../utils/cardGlow';
+import { getTemplatesForBreakUi, useBreakUiMode } from '../dev/breakUiFixtures';
+import { displayTitle, formatCount } from '../utils/textDisplay';
 import {
   animateSpringPop,
   handleTiltPointerLeave,
@@ -52,6 +54,11 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
   theme = 'dark',
 }) => {
   const isLight = theme === 'light';
+  const breakUiMode = useBreakUiMode();
+  const activeTemplates = useMemo(
+    () => (import.meta.env && import.meta.env.DEV ? getTemplatesForBreakUi(PRESET_TEMPLATES, breakUiMode) : PRESET_TEMPLATES),
+    [breakUiMode]
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>('all');
   useEffect(() => {
@@ -65,6 +72,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
   const [selectedForCompare, setSelectedForCompare] = useState<CardTemplate[]>([]);
   const [comparisonModalOpen, setComparisonModalOpen] = useState(false);
   const [compareNotice, setCompareNotice] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(96);
   const [ambientEnabled, setAmbientEnabledState] = useState<boolean>(() => getAmbientState().enabled);
   const headerRef = useRef<HTMLElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -121,7 +129,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
   }, []);
 
   const filteredTemplates = useMemo(() => {
-    return PRESET_TEMPLATES.filter((t) => {
+    return activeTemplates.filter((t) => {
       let matchesCat = false;
       if (activeCategory === 'all') {
         matchesCat = true;
@@ -146,11 +154,20 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
         tagsMatch
       );
     });
-  }, [activeCategory, searchQuery]);
+  }, [activeTemplates, activeCategory, searchQuery]);
+
+  const visibleTemplates = useMemo(
+    () => filteredTemplates.slice(0, visibleCount),
+    [filteredTemplates, visibleCount]
+  );
+
+  useEffect(() => {
+    setVisibleCount(96);
+  }, [activeTemplates, activeCategory, searchQuery]);
 
   const templateById = useMemo(
-    () => new Map(filteredTemplates.map((t) => [t.id, t])),
-    [filteredTemplates]
+    () => new Map(visibleTemplates.map((t) => [t.id, t])),
+    [visibleTemplates]
   );
   const selectedCompareIds = useMemo(
     () => new Set(selectedForCompare.map((t) => t.id)),
@@ -221,7 +238,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
           <a href="/" className="cursor-pointer">
             Home
           </a>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />
           <span className="active">Templates</span>
         </nav>
 
@@ -244,19 +261,19 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
         <div className="studio-panel flex flex-col gap-4 p-3 sm:p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full max-w-xl">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--app-text-muted)] pointer-events-none" />
+              <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--app-text-muted)] pointer-events-none" />
               <input
                 aria-label="Search templates"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search"
-                className="studio-input w-full !pl-10 !pr-9"
+                className="studio-input w-full !pl-10 !pr-9 rtl:!pl-9 rtl:!pr-10"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] cursor-pointer"
+                  className="absolute end-3 top-1/2 -translate-y-1/2 p-0.5 text-[var(--app-text-muted)] hover:text-[var(--app-text-primary)] cursor-pointer"
                   aria-label="Clear search"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -279,8 +296,8 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                 <Sun className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Atmosphere</span>
               </button>
-              <div className="shrink-0 text-xs text-[var(--app-text-secondary)] font-mono tabular-nums" aria-live="polite">
-                {filteredTemplates.length} / {PRESET_TEMPLATES.length}
+              <div className="shrink-0 text-xs text-[var(--app-text-secondary)] font-mono tabular-nums" aria-live="polite" dir="ltr">
+                {formatCount(filteredTemplates.length)} / {formatCount(activeTemplates.length)}
               </div>
             </div>
           </div>
@@ -289,10 +306,10 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
             {CATEGORY_TABS.map((tab) => {
               const count =
                 tab.id === 'all'
-                  ? PRESET_TEMPLATES.length
+                  ? activeTemplates.length
                   : tab.id === 'quote'
-                  ? PRESET_TEMPLATES.filter((t) => ['quote', 'reflection', 'notes', 'review', 'poetry'].includes(t.category)).length
-                  : PRESET_TEMPLATES.filter((t) => t.category === tab.id).length;
+                  ? activeTemplates.filter((t) => ['quote', 'reflection', 'notes', 'review', 'poetry'].includes(t.category)).length
+                  : activeTemplates.filter((t) => t.category === tab.id).length;
 
               return (
                 <a
@@ -309,7 +326,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                         : 'opacity-70'
                     }`}
                   >
-                    {count}
+                    {formatCount(count)}
                   </span>
                 </a>
               );
@@ -321,19 +338,23 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
           <div className="studio-panel flex flex-col items-center gap-3 p-10 text-center">
             <FileQuestion className="w-10 h-10 text-[var(--app-text-muted)]" />
             <h3 className="font-heading text-2xl text-[var(--app-text-primary)]">
-              No matches
+              {activeTemplates.length === 0 ? 'No templates available' : 'No matches'}
             </h3>
-            <a
-              href="/templates"
-              className="studio-btn-primary mt-2"
-            >
-              Reset
-            </a>
+            {(searchQuery.trim() !== '' || activeCategory !== 'all') && (
+              <a
+                href="/templates"
+                className="studio-btn-primary mt-2"
+              >
+                Reset
+              </a>
+            )}
           </div>
         ) : (
+          <>
           <div ref={gridRef} className="columns-1 md:columns-2 xl:columns-3 gap-5 [column-fill:_balance]">
-            {filteredTemplates.map((template, index) => {
+            {visibleTemplates.map((template, index) => {
               const isSelected = selectedCompareIds.has(template.id);
+              const safeTitle = displayTitle(template.title);
 
               return (
                 <article
@@ -345,7 +366,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                 >
                   <a
                     href={`/card/${template.id}`}
-                    aria-label={`View ${template.title}`}
+                    aria-label={`View ${safeTitle}`}
                     onPointerMove={handleTiltPointerMove}
                     onPointerLeave={handleTiltPointerLeave}
                     className="card-tilt-surface block"
@@ -363,9 +384,9 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
 
                   <div className="flex flex-col gap-3 border-t border-[var(--app-border-subtle)] p-4 mt-3">
                     <div className="flex items-center justify-between gap-3">
-                      <a href={`/card/${template.id}`} aria-label={template.title} className="min-w-0">
-                        <h3 className="truncate text-base font-semibold text-[var(--app-text-primary)] group-hover:text-[var(--app-accent)] transition-colors">
-                          {template.title}
+                      <a href={`/card/${template.id}`} title={safeTitle} aria-label={safeTitle} className="min-w-0 flex-1">
+                        <h3 className="min-h-[1.5rem] truncate text-base font-semibold text-[var(--app-text-primary)] group-hover:text-[var(--app-accent)] transition-colors">
+                          {safeTitle}
                         </h3>
                       </a>
                       <button
@@ -385,7 +406,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                     <div className={`grid ${template.canvasDoc ? 'grid-cols-1' : 'grid-cols-2'} gap-2 pt-1`}>
                       <a
                         href={`/canvas?template=${template.id}`}
-                        aria-label={`Edit ${template.title} in Canvas`}
+                        aria-label={`Edit ${safeTitle} in Canvas`}
                         className="studio-btn-primary btn-sheen min-h-[44px] !py-2 !text-[13px] !rounded-xl interactive-tactile"
                         title="Open in Freeform Canvas Studio"
                       >
@@ -396,12 +417,12 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                       {!template.canvasDoc && (
                         <a
                           href={`/create?template=${template.id}`}
-                          aria-label={`Edit ${template.title} in Quick maker`}
+                          aria-label={`Edit ${safeTitle} in Quick maker`}
                           className="studio-btn-secondary min-h-[44px] !py-2 !text-[13px] !rounded-xl interactive-tactile"
                           title="Open in quick card maker"
                         >
                           <span>Quick maker</span>
-                          <ArrowRight className="w-3 h-3" />
+                          <ArrowRight className="w-3 h-3 rtl:rotate-180" />
                         </a>
                       )}
                     </div>
@@ -410,6 +431,18 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
               );
             })}
           </div>
+          {filteredTemplates.length > visibleCount && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((n) => n + 96)}
+                className="studio-btn-secondary min-h-[44px] px-6 text-xs font-semibold cursor-pointer"
+              >
+                Show 96 more ({formatCount(filteredTemplates.length - visibleCount)} remaining)
+              </button>
+            </div>
+          )}
+          </>
         )}
 
         <AdSlot slotId="templates-bottom-slot" format="horizontal" />

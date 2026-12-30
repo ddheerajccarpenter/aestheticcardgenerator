@@ -10,6 +10,8 @@ import { AdSlot } from '../components/AdSlot';
 import { getTemplateAmbientTones } from '../utils/templateAmbient';
 import { setAmbientTones } from '../engines/ambientAtmosphere';
 import { getCardGlowStyle } from '../utils/cardGlow';
+import { getPalettesForBreakUi, getTemplatesForBreakUi, useBreakUiMode } from '../dev/breakUiFixtures';
+import { displayTitle, formatCount, pluralize } from '../utils/textDisplay';
 import {
   animateDeckAdvance,
   animateSpringPop,
@@ -59,7 +61,9 @@ const HomeGalleryGrid = React.memo<{
     ref={gridRef}
     className={`grid items-stretch ${galleryLayout === 'compact' ? 'grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1 gap-x-6 gap-y-8 min-[520px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'}`}
   >
-    {cards.map((card, index) => (
+    {cards.map((card, index) => {
+      const safeTitle = displayTitle(card.title);
+      return (
       <article
         key={card.id}
         data-reveal-card
@@ -67,11 +71,11 @@ const HomeGalleryGrid = React.memo<{
       >
         <a
           href={`/card/${card.id}`}
-          aria-label={`View ${card.title}`}
+          aria-label={`View ${safeTitle}`}
           onPointerMove={handleTiltPointerMove}
           onPointerLeave={handleTiltPointerLeave}
           style={getCardGlowStyle(card)}
-          className="card-tilt-surface relative block w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
+          className="card-tilt-surface relative block w-full rounded-2xl text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
         >
           <LazyTemplateCard
             aspectRatio={getTemplateAspectRatio(card)}
@@ -82,41 +86,53 @@ const HomeGalleryGrid = React.memo<{
           >
             <UnifiedCardThumbnail template={card} isLight={theme === 'light'} className="h-full w-full" />
           </LazyTemplateCard>
-          <span className="pointer-events-none absolute right-2.5 bottom-2.5 z-30 rounded-md border border-[var(--app-border-subtle)] bg-[var(--app-bg)]/95 px-2 py-0.5 text-[11px] font-medium text-[var(--app-text-secondary)] opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0">
+          <span className="pointer-events-none absolute end-2.5 bottom-2.5 z-30 max-w-[85%] truncate rounded-md border border-[var(--app-border-subtle)] bg-[var(--app-bg)]/95 px-2 py-0.5 text-[11px] font-medium text-[var(--app-text-secondary)] opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0">
             {card.categoryLabel || card.tag || 'Template'}
           </span>
         </a>
 
         <a
           href={`/card/${card.id}`}
-          title={card.title}
-          aria-label={card.title}
-          className="mt-3 block truncate text-[15px] font-medium text-[var(--app-text-primary)] group-hover:text-[var(--app-accent)] transition-colors"
+          title={safeTitle}
+          aria-label={safeTitle}
+          className="mt-3 block min-h-[1.375rem] truncate text-start text-[15px] font-medium text-[var(--app-text-primary)] group-hover:text-[var(--app-accent)] transition-colors"
         >
-          {card.title}
+          {safeTitle}
         </a>
 
         <div className="mt-2.5 flex items-center gap-2">
           <a
             href={getEditorHref(card)}
-            aria-label={`Edit ${card.title}`}
+            aria-label={`Edit ${safeTitle}`}
             className="btn-sheen inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] px-3 text-[13px] font-medium text-[var(--app-text-primary)] transition-colors hover:bg-[var(--app-surface-secondary)] hover:border-[var(--app-border-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] interactive-tactile"
           >
             <span>Edit card</span>
           </a>
         </div>
       </article>
-    ))}
+      );
+    })}
   </div>
 ));
 
 export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
+  const breakUiMode = useBreakUiMode();
+  const activeTemplates = useMemo(
+    () => (import.meta.env && import.meta.env.DEV ? getTemplatesForBreakUi(PRESET_TEMPLATES, breakUiMode) : PRESET_TEMPLATES),
+    [breakUiMode]
+  );
+  const activeSwatches = useMemo(
+    () => (import.meta.env && import.meta.env.DEV ? getPalettesForBreakUi(HERO_SWATCHES, breakUiMode) : HERO_SWATCHES),
+    [breakUiMode]
+  );
   const [galleryLayout, setGalleryLayout] = useState<'roomy' | 'compact'>('roomy');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [quickTopic, setQuickTopic] = useState<(typeof QUICK_SEARCH_TOPICS)[number]>('all');
   const [activeHeroIdx, setActiveHeroIdx] = useState(0);
   const [activeSwatchId, setActiveSwatchId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(96);
+  const [visibleSwatches, setVisibleSwatches] = useState(24);
 
   const heroSectionRef = useRef<HTMLElement | null>(null);
   const heroStageRef = useRef<HTMLDivElement | null>(null);
@@ -132,7 +148,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
   const dragRafRef = useRef<number | null>(null);
   const didSwipeRef = useRef(false);
 
-  const heroTemplates = useMemo(() => PRESET_TEMPLATES.slice(0, 4), []);
+  const heroTemplates = useMemo(() => activeTemplates.slice(0, 4), [activeTemplates]);
 
   // Restore saved gallery density preference on mount (SSR-safe hydration without layout flash)
   useEffect(() => {
@@ -184,7 +200,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
 
   const filteredCards = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return PRESET_TEMPLATES.filter((card) => {
+    return activeTemplates.filter((card) => {
       if (quickTopic !== 'all') {
         const hay = `${card.categoryLabel || ''} ${card.tag || ''} ${card.title} ${(card.tags || []).join(' ')}`.toLowerCase();
         if (!hay.includes(quickTopic)) return false;
@@ -196,7 +212,16 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
         .toLowerCase();
       return searchText.includes(query);
     });
-  }, [searchQuery, quickTopic]);
+  }, [activeTemplates, searchQuery, quickTopic]);
+
+  const visibleCards = useMemo(
+    () => filteredCards.slice(0, visibleCount),
+    [filteredCards, visibleCount]
+  );
+
+  useEffect(() => {
+    setVisibleCount(96);
+  }, [activeTemplates, searchQuery, quickTopic]);
 
   // Batched IntersectionObserver scroll reveal across the gallery grid
   useEffect(() => {
@@ -246,10 +271,11 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
     };
   }, []);
 
-  const frontTemplate = heroTemplates[activeHeroIdx];
-  const leftTemplate = heroTemplates[(activeHeroIdx + 1) % heroTemplates.length];
-  const rightTemplate = heroTemplates[(activeHeroIdx + 2) % heroTemplates.length];
-  const activeSwatchPreset = HERO_SWATCHES.find((pal) => pal.id === activeSwatchId);
+  const safeHeroIdx = heroTemplates.length > 0 ? activeHeroIdx % heroTemplates.length : 0;
+  const frontTemplate = heroTemplates[safeHeroIdx];
+  const leftTemplate = heroTemplates.length > 1 ? heroTemplates[(safeHeroIdx + 1) % heroTemplates.length] : undefined;
+  const rightTemplate = heroTemplates.length > 2 ? heroTemplates[(safeHeroIdx + 2) % heroTemplates.length] : undefined;
+  const activeSwatchPreset = activeSwatches.find((pal) => pal.id === activeSwatchId);
 
   return (
     <div className="mx-auto w-full max-w-[1580px] px-4 pb-28 pt-4 sm:px-6 sm:pt-8 md:px-8 md:pb-16 text-[var(--app-text-primary)]">
@@ -261,7 +287,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
         <div className="relative z-10 max-w-xl py-1 sm:py-2 lg:py-4">
           <h1 id="home-title" className="max-w-[14ch] text-balance text-[clamp(2.35rem,5.5vw,4.75rem)] font-heading leading-[0.98] tracking-tight">
             {['Card', 'and', 'poster'].map((word) => (
-              <span key={word} className="press-word-clip mr-[0.22em]">
+              <span key={word} className="press-word-clip me-[0.22em]">
                 <span data-press-word className="press-word">{word}</span>
               </span>
             ))}
@@ -272,7 +298,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
             </span>
           </h1>
           <p className="mt-4 max-w-[44ch] text-sm font-medium tabular-nums text-[var(--app-text-secondary)]">
-            {PRESET_TEMPLATES.length} editable templates · Free PNG, JPEG, and WebP export
+            <span dir="ltr">{pluralize(activeTemplates.length, 'editable template')}</span> · Free PNG, JPEG, and WebP export
           </p>
 
           <div className="mt-6 sm:mt-8 flex flex-wrap items-center gap-3">
@@ -283,7 +309,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
               onPointerLeave={handleMagneticPointerLeave}
               className="btn-editorial-primary btn-magnetic btn-sheen interactive-tactile min-h-[44px] px-5"
             >
-              <span>Open Canvas</span> <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <span>Open Canvas</span> <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             </a>
             <a
               href="/templates"
@@ -337,15 +363,17 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                 type="button"
                 data-deck-card
                 onClick={() => cycleHeroCard(activeHeroIdx + 1, -1)}
-                aria-label={`Focus ${leftTemplate.title}`}
+                aria-label={`Focus ${displayTitle(leftTemplate.title)}`}
                 style={{
                   width: getStageInnerWidth(getTemplateAspectRatio(leftTemplate)),
+                  maxWidth: '100%',
+                  maxHeight: '100%',
                   transform: 'rotate(-6deg)',
                   ...getCardGlowStyle(leftTemplate),
                 }}
                 className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color] duration-200 hover:border-[var(--app-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
               >
-                <LazyTemplateCard aspectRatio={getTemplateAspectRatio(leftTemplate)} eager>
+                <LazyTemplateCard aspectRatio={getTemplateAspectRatio(leftTemplate)} eager className="max-h-full max-w-full">
                   <UnifiedCardThumbnail template={leftTemplate} isLight={theme === 'light'} className="h-full w-full pointer-events-none" />
                 </LazyTemplateCard>
               </button>
@@ -358,23 +386,25 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                 type="button"
                 data-deck-card
                 onClick={() => cycleHeroCard(activeHeroIdx + 2, 1)}
-                aria-label={`Focus ${rightTemplate.title}`}
+                aria-label={`Focus ${displayTitle(rightTemplate.title)}`}
                 style={{
                   width: getStageInnerWidth(getTemplateAspectRatio(rightTemplate)),
+                  maxWidth: '100%',
+                  maxHeight: '100%',
                   transform: 'rotate(5deg)',
                   ...getCardGlowStyle(rightTemplate),
                 }}
                 className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color] duration-200 hover:border-[var(--app-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
               >
-                <LazyTemplateCard aspectRatio={getTemplateAspectRatio(rightTemplate)} eager>
+                <LazyTemplateCard aspectRatio={getTemplateAspectRatio(rightTemplate)} eager className="max-h-full max-w-full">
                   <UnifiedCardThumbnail template={rightTemplate} isLight={theme === 'light'} className="h-full w-full pointer-events-none" />
                 </LazyTemplateCard>
               </button>
             </div>
           )}
 
-          {frontTemplate && (
-            <div className="pointer-events-none relative sm:absolute mx-auto sm:left-[22%] sm:top-1/2 sm:-translate-y-1/2 z-20 flex aspect-square w-[86%] sm:w-[58%] items-center justify-center">
+          {frontTemplate ? (
+            <div className="pointer-events-none relative sm:absolute mx-auto sm:left-[22%] sm:top-1/2 sm:-translate-y-1/2 z-20 flex aspect-square w-[86%] sm:w-[58%] items-center justify-center overflow-hidden">
               <div
                 ref={heroFrontRef}
                 data-deck-card
@@ -430,12 +460,14 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                 }}
                 style={{
                   width: getStageInnerWidth(getTemplateAspectRatio(frontTemplate)),
+                  maxWidth: '100%',
+                  maxHeight: '100%',
                 }}
                 className="pointer-events-auto touch-pan-y transition-transform duration-150 ease-out"
               >
                 <a
                   href={`/card/${frontTemplate.id}`}
-                  aria-label={`View ${frontTemplate.title}`}
+                  aria-label={`View ${displayTitle(frontTemplate.title)}`}
                   onClick={(e) => {
                     if (didSwipeRef.current) {
                       e.preventDefault();
@@ -445,17 +477,25 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   onPointerMove={handleTiltPointerMove}
                   onPointerLeave={handleTiltPointerLeave}
                   style={getCardGlowStyle(frontTemplate)}
-                  className="card-tilt-surface card-glow-frame block overflow-hidden rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
+                  className="card-tilt-surface card-glow-frame block max-h-full max-w-full overflow-hidden rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
                 >
-                  <LazyTemplateCard aspectRatio={getTemplateAspectRatio(frontTemplate)} eager className="card-tilt-glint outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
+                  <LazyTemplateCard aspectRatio={getTemplateAspectRatio(frontTemplate)} eager className="card-tilt-glint max-h-full max-w-full outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
                     <UnifiedCardThumbnail template={frontTemplate} isLight={theme === 'light'} className="h-full w-full" />
                   </LazyTemplateCard>
                 </a>
               </div>
             </div>
+          ) : (
+            <div className="relative z-20 flex h-full min-h-[220px] flex-col items-center justify-center gap-3 p-6 text-center">
+              <p className="text-sm text-[var(--app-text-secondary)]">No templates in this dataset</p>
+              <a href="/canvas?blank=true" className="btn-editorial-ghost min-h-[44px] px-4 text-xs">
+                Start blank canvas
+              </a>
+            </div>
           )}
 
           {/* Interactive deck switcher */}
+          {heroTemplates.length > 0 && (
           <div className="glass-surface absolute bottom-[3%] sm:bottom-[5%] left-1/2 sm:left-[6%] -translate-x-1/2 sm:translate-x-0 z-30 flex items-center gap-1 rounded-full px-2 py-1">
             <button
               type="button"
@@ -465,7 +505,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
               aria-label="Previous featured card"
               className="btn-magnetic inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] hover:bg-[var(--app-surface-secondary)] cursor-pointer"
             >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             </button>
             <div className="flex items-center gap-1.5 px-1" role="tablist" aria-label="Featured card selector">
               {heroTemplates.map((tmpl, i) => (
@@ -473,11 +513,11 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   key={tmpl.id}
                   type="button"
                   role="tab"
-                  aria-selected={i === activeHeroIdx}
-                  aria-label={`Show ${tmpl.title}`}
+                  aria-selected={i === safeHeroIdx}
+                  aria-label={`Show ${displayTitle(tmpl.title)}`}
                   onClick={() => cycleHeroCard(i)}
                   className={`h-2 rounded-full transition-[width,background-color] duration-200 cursor-pointer ${
-                    i === activeHeroIdx
+                    i === safeHeroIdx
                       ? 'w-6 bg-[var(--app-accent)]'
                       : 'w-2 bg-[var(--app-border-strong)] hover:bg-[var(--app-text-secondary)]'
                   }`}
@@ -492,7 +532,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
               aria-label="Next featured card"
               className="btn-magnetic inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] hover:bg-[var(--app-surface-secondary)] cursor-pointer"
             >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -506,21 +546,24 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
               <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
+          )}
         </div>
       </section>
 
       {/* Interactive Paper Palette Strip */}
+      {activeSwatches.length > 0 && (
       <section aria-label="Paper palettes" className="relative border-b border-[var(--app-border-subtle)] py-4 sm:py-5">
         <div
           ref={swatchStripRef}
           onMouseLeave={() => setActiveSwatchId(null)}
-          className="flex items-center gap-2 overflow-x-auto pb-1 pr-8 scrollbar-none"
+          className="flex items-center gap-2 overflow-x-auto pb-1 pe-8 scrollbar-none"
         >
-          {HERO_SWATCHES.map((pal) => (
+          {activeSwatches.slice(0, visibleSwatches).map((pal) => (
             <a
               key={pal.id}
               data-swatch
               href={`/create?palette=${encodeURIComponent(pal.id)}`}
+              title={pal.name}
               onMouseEnter={() => {
                 setActiveSwatchId(pal.id);
                 setAmbientTones({
@@ -537,7 +580,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   neutral: pal.bg,
                 });
               }}
-              className={`group interactive-tactile inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition-[transform,border-color,background-color,color] duration-150 ${
+              className={`group interactive-tactile inline-flex min-h-[44px] max-w-[260px] shrink-0 items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition-[transform,border-color,background-color,color] duration-150 ${
                 activeSwatchId === pal.id
                   ? '-translate-y-0.5 border-[var(--app-accent)] bg-[var(--app-surface-secondary)] text-[var(--app-text-primary)]'
                   : 'border-[var(--app-border-subtle)] bg-[var(--app-surface)] text-[var(--app-text-secondary)] hover:-translate-y-0.5 hover:border-[var(--app-accent)] hover:text-[var(--app-text-primary)]'
@@ -545,18 +588,28 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
             >
               <span
                 aria-hidden="true"
-                className="h-4 w-4 rounded border border-black/20"
+                className="h-4 w-4 shrink-0 rounded border border-black/20"
                 style={{ backgroundColor: pal.bg }}
               />
-              <span className="whitespace-nowrap">{pal.name}</span>
+              <span className="truncate whitespace-nowrap">{pal.name}</span>
             </a>
           ))}
+          {activeSwatches.length > visibleSwatches && (
+            <button
+              type="button"
+              onClick={() => setVisibleSwatches((n) => n + 24)}
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface)] px-3 text-xs font-medium text-[var(--app-accent)] hover:border-[var(--app-accent)] cursor-pointer"
+            >
+              +{formatCount(activeSwatches.length - visibleSwatches)} more
+            </button>
+          )}
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[var(--app-bg)] to-transparent"
+          className="pointer-events-none absolute end-0 top-0 bottom-0 w-10 bg-gradient-to-l rtl:bg-gradient-to-r from-[var(--app-bg)] to-transparent"
         />
       </section>
+      )}
 
       <section aria-labelledby="gallery-heading" className="pt-8 sm:pt-12">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -564,7 +617,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
             Gallery
           </h2>
           <a href="/templates" className="editorial-link-underline inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--app-border-strong)] px-4 text-[13px] font-medium text-[var(--app-text-primary)] transition-colors hover:bg-[var(--app-surface-secondary)] interactive-tactile">
-            <span>Browse all</span> <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Browse all</span> <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
           </a>
         </div>
 
@@ -649,7 +702,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
           {!searchOpen && (searchQuery.trim() !== '' || quickTopic !== 'all') && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--app-border-subtle)] pt-3 text-xs text-[var(--app-text-secondary)]">
               <span className="tabular-nums">
-                Showing {filteredCards.length} filtered designs
+                Showing {pluralize(filteredCards.length, 'filtered design')}
                 {quickTopic !== 'all' ? ` · ${quickTopic === 'id' ? 'ID Pass' : quickTopic}` : ''}
                 {searchQuery.trim() ? ` · “${searchQuery.trim()}”` : ''}
               </span>
@@ -679,10 +732,10 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder="Search"
-                    className="h-11 w-full rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] px-4 pr-10 text-sm text-[var(--app-text-primary)] placeholder:text-[var(--app-text-muted)] focus:border-[var(--app-accent)] focus:outline-none"
+                    className="h-11 w-full rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] ps-4 pe-10 text-sm text-[var(--app-text-primary)] placeholder:text-[var(--app-text-muted)] focus:border-[var(--app-accent)] focus:outline-none"
                   />
                   {searchQuery && (
-                    <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] cursor-pointer">
+                    <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search" className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] cursor-pointer">
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
@@ -711,7 +764,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                     ))}
                   </div>
                   <span className="text-xs font-medium tabular-nums text-[var(--app-text-muted)]">
-                    {filteredCards.length} designs
+                    {pluralize(filteredCards.length, 'design')}
                   </span>
                 </div>
               </div>
@@ -721,25 +774,42 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
 
         {filteredCards.length === 0 ? (
           <div className="py-16 text-center">
-            <p className="text-sm text-[var(--app-text-secondary)]">No matches</p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setQuickTopic('all');
-              }}
-              className="mt-3 rounded-lg px-3 py-2 text-xs underline underline-offset-4 hover:text-[var(--app-text-primary)] cursor-pointer"
-            >
-              Reset
-            </button>
+            <p className="text-sm text-[var(--app-text-secondary)]">
+              {activeTemplates.length === 0 ? 'No templates available' : 'No matches'}
+            </p>
+            {(searchQuery.trim() !== '' || quickTopic !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setQuickTopic('all');
+                }}
+                className="mt-3 rounded-lg px-3 py-2 text-xs underline underline-offset-4 hover:text-[var(--app-text-primary)] cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
           </div>
         ) : (
-          <HomeGalleryGrid
-            cards={filteredCards}
-            galleryLayout={galleryLayout}
-            theme={theme}
-            gridRef={galleryGridRef}
-          />
+          <>
+            <HomeGalleryGrid
+              cards={visibleCards}
+              galleryLayout={galleryLayout}
+              theme={theme}
+              gridRef={galleryGridRef}
+            />
+            {filteredCards.length > visibleCount && (
+              <div className="mt-8 flex flex-col items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((n) => n + 96)}
+                  className="btn-editorial-ghost min-h-[44px] px-6 text-xs font-semibold cursor-pointer"
+                >
+                  Show 96 more ({formatCount(filteredCards.length - visibleCount)} remaining)
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
 

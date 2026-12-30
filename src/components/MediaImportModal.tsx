@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Search, Book, Music, X, Loader2, ArrowRight } from './icons/faIcons';
 import { sanitizeUrl } from '../services/schemaValidator';
+import { getMediaResultsForBreakUi, useBreakUiMode } from '../dev/breakUiFixtures';
+import { FallbackImage } from './FallbackImage';
+import { formatCount } from '../utils/textDisplay';
 
 export interface BookResult {
   type: 'book';
@@ -41,9 +44,25 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [results, setResults] = useState<MediaResult[]>([]);
+  const [visibleCount, setVisibleCount] = useState(40);
   const [error, setError] = useState<string | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const breakUiMode = useBreakUiMode();
+
+  useEffect(() => {
+    if (!import.meta.env || !import.meta.env.DEV || !isOpen) return;
+    setVisibleCount(40);
+    if (breakUiMode !== 'demo') {
+      setResults(getMediaResultsForBreakUi(breakUiMode));
+      setHasSearched(true);
+      setError(null);
+      setIsLoading(false);
+    } else {
+      setResults([]);
+      setHasSearched(false);
+    }
+  }, [isOpen, breakUiMode]);
 
   // Cancel any active in-flight request
   const cancelActiveRequest = useCallback(() => {
@@ -203,7 +222,7 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
           <button
             type="button"
             onClick={() => handleTabChange('book')}
-            className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`flex-1 min-w-0 py-2 px-2 sm:px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'book'
                 ? isLight
                   ? 'bg-white text-[#0f172a] shadow-sm'
@@ -211,13 +230,13 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
                 : 'text-[#707a8a] hover:text-current'
             }`}
           >
-            <Book className={`w-3.5 h-3.5 stroke-[1.5] ${isLight ? 'text-[#111417]' : 'text-[#E2D9C8]'}`} />
-            <span>Open Library books</span>
+            <Book className={`w-3.5 h-3.5 shrink-0 stroke-[1.5] ${isLight ? 'text-[#111417]' : 'text-[#E2D9C8]'}`} />
+            <span className="truncate">Open Library books</span>
           </button>
           <button
             type="button"
             onClick={() => handleTabChange('music')}
-            className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`flex-1 min-w-0 py-2 px-2 sm:px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'music'
                 ? isLight
                   ? 'bg-white text-[#0f172a] shadow-sm'
@@ -225,8 +244,8 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
                 : 'text-[#707a8a] hover:text-current'
             }`}
           >
-            <Music className={`w-3.5 h-3.5 stroke-[1.5] ${isLight ? 'text-[#111417]' : 'text-[#E2D9C8]'}`} />
-            <span>iTunes tracks</span>
+            <Music className={`w-3.5 h-3.5 shrink-0 stroke-[1.5] ${isLight ? 'text-[#111417]' : 'text-[#E2D9C8]'}`} />
+            <span className="truncate">iTunes tracks</span>
           </button>
         </div>
 
@@ -283,7 +302,7 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
             </div>
           )}
 
-          {results.map((item, idx) => (
+          {results.slice(0, visibleCount).map((item, idx) => (
             <button
               key={idx}
               type="button"
@@ -291,41 +310,31 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
                 onSelect(item);
                 handleCloseModal();
               }}
-              className={`w-full text-left p-2.5 rounded-xl border flex items-center gap-3 transition-colors cursor-pointer group ${
+              className={`w-full text-left p-2.5 rounded-xl border flex items-center gap-3 transition-colors cursor-pointer group shrink-0 ${
                 isLight
                   ? 'bg-white border-[#e2e8f0] hover:border-[#cbd5e1] hover:bg-[#f8fafc]'
                   : 'bg-[#181d24] border-[#262c36] hover:border-[#3a4250] hover:bg-[#1f252e]'
               }`}
             >
               {item.type === 'book' ? (
-                item.coverUrl ? (
-                  <img
+                <div className="w-10 h-14 rounded overflow-hidden shadow-sm shrink-0 border border-black/10 bg-black/10 dark:bg-white/5">
+                  <FallbackImage
                     src={item.coverUrl}
                     alt={item.title}
                     crossOrigin="anonymous"
-                    onError={(e) => {
-                      e.currentTarget.style.visibility = 'hidden';
-                    }}
-                    className="w-10 h-14 object-cover rounded shadow-sm shrink-0 border border-black/10"
+                    className="w-full h-full object-cover"
+                    fallbackNode={<Book className="w-4 h-4 text-[#707a8a]" aria-hidden="true" />}
                   />
-                ) : (
-                  <div className="w-10 h-14 rounded bg-black/10 dark:bg-white/5 border border-current/10 flex items-center justify-center shrink-0">
-                    <Book className="w-4 h-4 text-[#707a8a]" aria-hidden="true" />
-                  </div>
-                )
-              ) : item.artworkUrl ? (
-                <img
-                  src={item.artworkUrl}
-                  alt={item.title}
-                  crossOrigin="anonymous"
-                  onError={(e) => {
-                    e.currentTarget.style.visibility = 'hidden';
-                  }}
-                  className="w-12 h-12 object-cover rounded-lg shadow-sm shrink-0 border border-black/10"
-                />
+                </div>
               ) : (
-                <div className="w-12 h-12 rounded-lg bg-black/10 dark:bg-white/5 border border-current/10 flex items-center justify-center shrink-0">
-                  <Music className="w-4 h-4 text-[#707a8a]" aria-hidden="true" />
+                <div className="w-12 h-12 rounded-lg overflow-hidden shadow-sm shrink-0 border border-black/10 bg-black/10 dark:bg-white/5">
+                  <FallbackImage
+                    src={item.artworkUrl}
+                    alt={item.title}
+                    crossOrigin="anonymous"
+                    className="w-full h-full object-cover"
+                    fallbackNode={<Music className="w-4 h-4 text-[#707a8a]" aria-hidden="true" />}
+                  />
                 </div>
               )}
 
@@ -349,10 +358,19 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
                 } shrink-0 flex items-center gap-1`}
               >
                 <span>Apply</span>
-                <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
               </span>
             </button>
           ))}
+          {results.length > visibleCount && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((n) => n + 40)}
+              className="min-h-[44px] w-full rounded-xl border border-current/20 py-2 text-xs font-semibold hover:bg-current/10 cursor-pointer shrink-0"
+            >
+              Show 40 more ({formatCount(results.length - visibleCount)} remaining)
+            </button>
+          )}
         </div>
       </div>
     </div>

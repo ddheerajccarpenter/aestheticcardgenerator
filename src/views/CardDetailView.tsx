@@ -8,6 +8,8 @@ import { getTemplateAspectRatio } from '../utils/templateAspectRatio';
 import { PRODUCTION_DOMAIN, updatePageSEO } from '../utils/seo';
 import { AdSlot } from '../components/AdSlot';
 import { getCardGlowStyle } from '../utils/cardGlow';
+import { getTemplatesForBreakUi, useBreakUiMode } from '../dev/breakUiFixtures';
+import { displayTitle, formatCount } from '../utils/textDisplay';
 import {
   animateSpringPop,
   handleTiltPointerLeave,
@@ -23,17 +25,26 @@ interface CardDetailViewProps {
 }
 
 export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme = 'dark' }) => {
+  const breakUiMode = useBreakUiMode();
+  const activePool = useMemo(
+    () => (import.meta.env && import.meta.env.DEV ? getTemplatesForBreakUi(PRESET_TEMPLATES, breakUiMode) : PRESET_TEMPLATES),
+    [breakUiMode]
+  );
+  const activeTemplate = useMemo(() => {
+    if (!import.meta.env || !import.meta.env.DEV || breakUiMode === 'demo') return template;
+    return activePool[0] ? { ...activePool[0], id: template.id } : template;
+  }, [activePool, breakUiMode, template]);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const heroCardRef = useRef<HTMLDivElement | null>(null);
   const relatedRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     updatePageSEO({
-      title: `${template.title} - Free Editable Template | ACG`,
+      title: `${activeTemplate.title} - Free Editable Template | ACG`,
       description:
-        template.description ||
-        `Customize "${template.title}" (${template.categoryLabel}) in your browser and export watermark-free PNG, JPEG, or WebP.`,
-      canonicalPath: `/card/${template.id}`,
+        activeTemplate.description ||
+        `Customize "${activeTemplate.title}" (${activeTemplate.categoryLabel}) in your browser and export watermark-free PNG, JPEG, or WebP.`,
+      canonicalPath: `/card/${activeTemplate.id}`,
       ogType: 'website',
       jsonLd: [
         {
@@ -42,15 +53,15 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme 
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: 'Home', item: `${PRODUCTION_DOMAIN}/` },
             { '@type': 'ListItem', position: 2, name: 'Templates', item: `${PRODUCTION_DOMAIN}/templates` },
-            { '@type': 'ListItem', position: 3, name: template.title, item: `${PRODUCTION_DOMAIN}/card/${template.id}` },
+            { '@type': 'ListItem', position: 3, name: activeTemplate.title, item: `${PRODUCTION_DOMAIN}/card/${activeTemplate.id}` },
           ],
         },
         {
           '@context': 'https://schema.org',
           '@type': 'CreativeWork',
-          name: template.title,
-          description: template.description || `${template.categoryLabel} template`,
-          url: `${PRODUCTION_DOMAIN}/card/${template.id}`,
+          name: activeTemplate.title,
+          description: activeTemplate.description || `${activeTemplate.categoryLabel} template`,
+          url: `${PRODUCTION_DOMAIN}/card/${activeTemplate.id}`,
           isAccessibleForFree: true,
         },
       ],
@@ -60,35 +71,40 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme 
       revealPressWords(titleRef.current, 20);
       if (heroCardRef.current) animateSpringPop(heroCardRef.current, 'settle');
     });
-  }, [template]);
+  }, [activeTemplate]);
 
   const related = useMemo(() => {
-    const sameCat = PRESET_TEMPLATES.filter((t) => t.id !== template.id && t.category === template.category);
+    const sameCat = activePool.filter((t) => t.id !== activeTemplate.id && t.category === activeTemplate.category);
     const pool = sameCat.length >= 4
       ? sameCat
-      : [...sameCat, ...PRESET_TEMPLATES.filter((t) => t.id !== template.id && t.category !== template.category)];
+      : [...sameCat, ...activePool.filter((t) => t.id !== activeTemplate.id && t.category !== activeTemplate.category)];
     return pool.slice(0, 4);
-  }, [template]);
+  }, [activePool, activeTemplate]);
 
   useEffect(() => {
     return observeScrollReveal(relatedRef.current, '[data-reveal-card]', { staggerMs: 45, yOffset: 16 });
-  }, [template.id]);
+  }, [activeTemplate.id]);
 
-  const width = template.canvasDoc?.canvasWidth ?? (template.layoutHint === 'square' ? 1080 : template.layoutHint === 'vertical' ? 640 : 960);
-  const height = template.canvasDoc?.canvasHeight ?? (template.layoutHint === 'square' ? 1080 : template.layoutHint === 'vertical' ? 960 : 600);
-  const canvasHref = `/canvas?template=${encodeURIComponent(template.id)}`;
-  const quickHref = `/create?template=${encodeURIComponent(template.id)}`;
+  const width = activeTemplate.canvasDoc?.canvasWidth ?? (activeTemplate.layoutHint === 'square' ? 1080 : activeTemplate.layoutHint === 'vertical' ? 640 : 960);
+  const height = activeTemplate.canvasDoc?.canvasHeight ?? (activeTemplate.layoutHint === 'square' ? 1080 : activeTemplate.layoutHint === 'vertical' ? 960 : 600);
+  const canvasHref = `/canvas?template=${encodeURIComponent(activeTemplate.id)}`;
+  const quickHref = `/create?template=${encodeURIComponent(activeTemplate.id)}`;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-10 md:pb-16 text-[var(--app-text-primary)]">
       <nav aria-label="Breadcrumb" className="studio-breadcrumb mb-5 flex-wrap">
         <a href="/">Gallery</a>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        <a href={template.isSignature ? '/premium' : '/templates'}>
-          {template.isSignature ? 'Signature' : 'Templates'}
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+        <a href={activeTemplate.isSignature ? '/premium' : '/templates'}>
+          {activeTemplate.isSignature ? 'Signature' : 'Templates'}
         </a>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="active truncate">{template.title}</span>
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+        <span
+          className="active truncate min-w-0 max-w-full"
+          title={displayTitle(activeTemplate.title)}
+        >
+          {displayTitle(activeTemplate.title)}
+        </span>
       </nav>
 
       <section className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12 lg:gap-10">
@@ -97,28 +113,28 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme 
             ref={heroCardRef}
             onPointerMove={handleTiltPointerMove}
             onPointerLeave={handleTiltPointerLeave}
-            style={getCardGlowStyle(template)}
+            style={getCardGlowStyle(activeTemplate)}
             className="card-tilt-surface card-glow-frame w-full max-w-[440px] rounded-xl"
           >
             <LazyTemplateCard
-              aspectRatio={getTemplateAspectRatio(template)}
+              aspectRatio={getTemplateAspectRatio(activeTemplate)}
               eager
               className="card-tilt-glint overflow-hidden rounded-xl outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
             >
-              <UnifiedCardThumbnail template={template} isLight={theme === 'light'} className="h-full w-full" />
+              <UnifiedCardThumbnail template={activeTemplate} isLight={theme === 'light'} className="h-full w-full" />
             </LazyTemplateCard>
           </div>
         </div>
 
         <div className="lg:col-span-5 flex flex-col gap-5">
           <div>
-            <span className="font-mono text-xs tabular-nums text-[var(--app-accent)]">
-              {width} × {height} px
+            <span dir="ltr" className="inline-block font-mono text-xs tabular-nums text-[var(--app-accent)]">
+              {formatCount(width)} × {formatCount(height)} px
             </span>
-            <h1 ref={titleRef} className="mt-2 text-balance text-3xl sm:text-4xl font-heading tracking-tight leading-tight">
-              {template.title.split(' ').map((word, idx) => (
-                <span key={idx} className="press-word-clip mr-[0.22em]">
-                  <span data-press-word className="press-word">{word}</span>
+            <h1 ref={titleRef} className="mt-2 text-balance text-3xl sm:text-4xl font-heading tracking-tight leading-snug [overflow-wrap:anywhere]">
+              {displayTitle(activeTemplate.title).split(/\s+/).filter(Boolean).map((word, idx) => (
+                <span key={idx} className="press-word-clip me-[0.22em] max-w-full pt-[0.06em] -mt-[0.06em]">
+                  <span data-press-word className="press-word max-w-full [overflow-wrap:anywhere]">{word}</span>
                 </span>
               ))}
             </h1>
@@ -129,12 +145,12 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme 
               href={canvasHref}
               className="btn-editorial-primary btn-sheen interactive-tactile min-h-[48px] w-full justify-center text-sm"
             >
-              <Layers className="h-4 w-4" aria-hidden="true" />
+              <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Open in Canvas</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
             </a>
 
-            {!template.canvasDoc && (
+            {!activeTemplate.canvasDoc && (
               <a
                 href={quickHref}
                 className="btn-editorial-ghost interactive-tactile min-h-[44px] w-full justify-center text-[13px]"
@@ -177,8 +193,11 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme 
               >
                 <UnifiedCardThumbnail template={item} isLight={theme === 'light'} className="h-full w-full" />
               </LazyTemplateCard>
-              <span className="mt-2 block truncate text-[13px] sm:text-sm font-medium group-hover:text-[var(--app-accent)] transition-colors">
-                {item.title}
+              <span
+                className="mt-2 block line-clamp-2 [overflow-wrap:anywhere] text-[13px] sm:text-sm font-medium group-hover:text-[var(--app-accent)] transition-colors"
+                title={displayTitle(item.title)}
+              >
+                {displayTitle(item.title)}
               </span>
             </a>
           ))}

@@ -18,6 +18,7 @@ const CreatorView = lazy(() => import('./views/CreatorView').then((m) => ({ defa
 const CanvasEditorView = lazy(() => import('./views/CanvasEditorView').then((m) => ({ default: m.CanvasEditorView })));
 const BingoView = lazy(() => import('./views/BingoView').then((m) => ({ default: m.BingoView })));
 const GuideIndexView = lazy(() => import('./views/GuideIndexView').then((m) => ({ default: m.GuideIndexView })));
+const BreakUiToggle = import.meta.env && import.meta.env.DEV ? lazy(() => import('./dev/BreakUiToggle')) : null;
 
 const RouteFallback: React.FC<{ fullHeight?: boolean }> = ({ fullHeight = false }) => (
   <div
@@ -62,6 +63,8 @@ import { AmbientAtmosphereLayer } from './components/AmbientAtmosphereLayer';
 import { StudioCompanion } from './components/StudioCompanion';
 import { installContentProtection } from './utils/contentProtection';
 import { safeSessionStorageSet } from './services/storageManager';
+import { getTemplatesForBreakUi, useBreakUiMode } from './dev/breakUiFixtures';
+import { displayTitle, formatCount } from './utils/textDisplay';
 
 export interface AppProps {
   initialPath?: string;
@@ -81,6 +84,7 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
   const [isEditorSheetOpen, setIsEditorSheetOpen] = useState(false);
+  const breakUiMode = useBreakUiMode();
 
   // Sync URL/session template after mount
   useEffect(() => {
@@ -290,7 +294,10 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
   };
 
   // Filter templates for ⌘K palette
-  const matchingTemplatesInCommand = PRESET_TEMPLATES.filter((t) => {
+  const commandTemplates = import.meta.env && import.meta.env.DEV
+    ? getTemplatesForBreakUi(PRESET_TEMPLATES, breakUiMode)
+    : PRESET_TEMPLATES;
+  const matchingTemplatesInCommand = commandTemplates.filter((t) => {
     if (!commandQuery.trim()) return false;
     const q = commandQuery.toLowerCase();
     return (
@@ -538,6 +545,13 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
       {/* Interactive Studio Companion Mascots */}
       <StudioCompanion />
 
+      {/* Dev-only Demo / Worst-case stress toggle */}
+      {import.meta.env && import.meta.env.DEV && BreakUiToggle && (
+        <Suspense fallback={null}>
+          <BreakUiToggle />
+        </Suspense>
+      )}
+
       {/* Command Palette (⌘K) Modal */}
       {shortcutsOpen && (
         <div
@@ -582,25 +596,25 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
               {matchingTemplatesInCommand.length > 0 && (
                 <div className="mb-2">
                   <span className="px-2 py-1 text-[13px] font-subheading font-medium text-[var(--app-text-muted)] block">
-                    Cards ({matchingTemplatesInCommand.length})
+                    Cards ({formatCount(matchingTemplatesInCommand.length)})
                   </span>
                   {matchingTemplatesInCommand.slice(0, 12).map((tmpl) => (
                     <a
                       key={tmpl.id}
                       href={`/card/${tmpl.id}`}
                       onClick={() => setShortcutsOpen(false)}
-                      className="w-full p-2 rounded-lg text-left flex items-center justify-between transition-colors cursor-pointer hover:bg-[var(--app-surface-secondary)]"
+                      className="w-full p-2 rounded-lg text-start flex items-center justify-between gap-2 transition-colors cursor-pointer hover:bg-[var(--app-surface-secondary)] min-w-0"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
                         <span
                           style={{ backgroundColor: tmpl.theme.bg }}
-                          className="w-3.5 h-3.5 rounded border border-black/20"
+                          className="w-3.5 h-3.5 rounded border border-black/20 shrink-0"
                         ></span>
-                        <span className="font-heading font-medium text-[var(--app-text)]">
-                          {tmpl.title}
+                        <span className="font-heading font-medium text-[var(--app-text)] truncate min-w-0">
+                          {displayTitle(tmpl.title)}
                         </span>
                       </div>
-                      <span className="text-xs text-[var(--app-accent)] font-medium">Open card</span>
+                      <span className="text-xs text-[var(--app-accent)] font-medium shrink-0">Open card</span>
                     </a>
                   ))}
                 </div>

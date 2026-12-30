@@ -26,6 +26,8 @@ import {
 } from '../services/customFontManager';
 import { MyFontsModal } from '../components/MyFontsModal';
 import { UnifiedCardThumbnail } from '../components/UnifiedCardThumbnail';
+import { FallbackImage } from '../components/FallbackImage';
+import { displayTitle, formatCount, pluralize } from '../utils/textDisplay';
 import { getCardGlowStyle, setCardGlowEnabled, useCardGlowEnabled } from '../utils/cardGlow';
 import { pickColorWithEyedropper, extractPaletteFromImage } from '../utils/colorExtractor';
 import { updatePageSEO } from '../utils/seo';
@@ -128,6 +130,13 @@ import {
   type SavedProject,
 } from '../services/localProjectStore';
 import type { ImageFilterPreset, ImageClipMask } from '../types/card';
+import {
+  getCanvasDocForBreakUi,
+  getCustomFontsForBreakUi,
+  getSavedProjectsForBreakUi,
+  getTemplatesForBreakUi,
+  useBreakUiMode,
+} from '../dev/breakUiFixtures';
 
 interface CanvasEditorViewProps {
   theme?: 'dark' | 'light';
@@ -419,10 +428,49 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
   const [fontModalOpen, setFontModalOpen] = useState(false);
   const [extractedImageColors, setExtractedImageColors] = useState<string[]>([]);
   const fontUploadInputRef = useRef<HTMLInputElement>(null);
+  const breakUiMode = useBreakUiMode();
+  const demoDocRef = useRef<CanvasDocument | null>(null);
+  const prevBreakUiModeRef = useRef(breakUiMode);
+  const activeTemplates = useMemo(
+    () => (import.meta.env && import.meta.env.DEV ? getTemplatesForBreakUi(PRESET_TEMPLATES, breakUiMode) : PRESET_TEMPLATES),
+    [breakUiMode]
+  );
 
   useEffect(() => {
     loadAllFontsFromIndexedDB().then(setCustomFonts);
   }, [fontModalOpen]);
+
+  useEffect(() => {
+    if (!import.meta.env || !import.meta.env.DEV) return;
+    if (!demoDocRef.current) {
+      demoDocRef.current = docRef.current;
+    }
+    if (breakUiMode === 'demo' && prevBreakUiModeRef.current === 'demo') return;
+    prevBreakUiModeRef.current = breakUiMode;
+    setSelectedId(null);
+    if (breakUiMode === 'demo') {
+      const demoDoc = demoDocRef.current;
+      setDoc(demoDoc);
+      docRef.current = demoDoc;
+      historyRef.current = [demoDoc];
+      historyIndexRef.current = 0;
+      setHistory([demoDoc]);
+      setHistoryIndex(0);
+      loadAllProjectsLocally().then(setSavedProjects).catch(() => setSavedProjects([]));
+      loadAllFontsFromIndexedDB().then(setCustomFonts);
+      return;
+    }
+    const nextDoc = getCanvasDocForBreakUi(breakUiMode);
+    if (!nextDoc) return;
+    setDoc(nextDoc);
+    docRef.current = nextDoc;
+    historyRef.current = [nextDoc];
+    historyIndexRef.current = 0;
+    setHistory([nextDoc]);
+    setHistoryIndex(0);
+    setSavedProjects(getSavedProjectsForBreakUi(breakUiMode));
+    setCustomFonts(getCustomFontsForBreakUi(breakUiMode));
+  }, [breakUiMode]);
 
   const handleCustomFontUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -447,6 +495,16 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
   const [templateCategoryFilter, setTemplateCategoryFilter] = useState<
     'all' | 'pinterest' | 'id-card' | 'poster' | 'vintage' | 'minimal'
   >('all');
+  const TEMPLATES_PAGE_SIZE = 36;
+  const SAVED_EDITS_PAGE_SIZE = 24;
+  const [visibleTemplatesCount, setVisibleTemplatesCount] = useState(TEMPLATES_PAGE_SIZE);
+  const [visibleSavedCount, setVisibleSavedCount] = useState(SAVED_EDITS_PAGE_SIZE);
+  useEffect(() => {
+    setVisibleTemplatesCount(TEMPLATES_PAGE_SIZE);
+  }, [templateCategoryFilter, templateSearchQuery, breakUiMode]);
+  useEffect(() => {
+    setVisibleSavedCount(SAVED_EDITS_PAGE_SIZE);
+  }, [breakUiMode]);
 
   // Filtered Templates for Template Library Modal
   const isPinterestTemplate = useCallback((tmpl: CardTemplate) => {
@@ -465,7 +523,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
     let vintage = 0;
     let minimal = 0;
 
-    for (const tmpl of PRESET_TEMPLATES) {
+    for (const tmpl of activeTemplates) {
       if (isPinterestTemplate(tmpl)) pinterest++;
       if (tmpl.category === 'id-card' || tmpl.tags?.includes('id-card') || tmpl.tags?.includes('badge') || tmpl.tags?.includes('passport')) idCard++;
       if (tmpl.category === 'poster' || tmpl.tags?.includes('poster')) poster++;
@@ -473,11 +531,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
       if (tmpl.theme.category === 'minimal' || tmpl.tags?.includes('minimal') || tmpl.tags?.includes('modern')) minimal++;
     }
 
-    return { all: PRESET_TEMPLATES.length, pinterest, idCard, poster, vintage, minimal };
-  }, [isPinterestTemplate]);
+    return { all: activeTemplates.length, pinterest, idCard, poster, vintage, minimal };
+  }, [activeTemplates, isPinterestTemplate]);
 
   const filteredTemplates = useMemo(() => {
-    return PRESET_TEMPLATES.filter((tmpl) => {
+    return activeTemplates.filter((tmpl) => {
       if (templateCategoryFilter === 'pinterest' && !isPinterestTemplate(tmpl)) return false;
       if (templateCategoryFilter === 'id-card') {
         const isId = tmpl.category === 'id-card' || tmpl.tags?.includes('id-card') || tmpl.tags?.includes('badge') || tmpl.tags?.includes('passport');
@@ -512,7 +570,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
 
       return true;
     });
-  }, [templateCategoryFilter, templateSearchQuery, isPinterestTemplate]);
+  }, [activeTemplates, templateCategoryFilter, templateSearchQuery, isPinterestTemplate]);
 
   // Direct Inline Text Editing state (Canva-style)
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
@@ -734,8 +792,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
     });
   }, []);
 
-  // Persist draft to localStorage (debounced)
+  // Persist draft to localStorage (debounced; skipped when dev break-ui stress fixture is active)
   useEffect(() => {
+    if (import.meta.env && import.meta.env.DEV && breakUiMode !== 'demo') return;
     const timeout = setTimeout(() => {
       const res = safeLocalStorageSet(STORAGE_KEY, JSON.stringify(doc));
       if (res.quotaExceeded) {
@@ -743,7 +802,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
       }
     }, 500);
     return () => clearTimeout(timeout);
-  }, [doc]);
+  }, [doc, breakUiMode]);
 
   // ───────────────────────────────────────────────────────────────────────────
   // HISTORY & STATE MANAGEMENT
@@ -1885,7 +1944,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
     <div className="canvas-editor w-full h-dvh min-h-0 overflow-hidden flex flex-col pt-0 transition-colors duration-200 bg-[var(--app-bg)] text-[var(--app-text)]">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="animate-lg-toast-in fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-50 px-4 py-2.5 rounded-xl studio-panel shadow-lg flex items-center gap-2 text-xs font-medium text-[var(--app-text)]">
+        <div className="animate-lg-toast-in fixed bottom-20 lg:bottom-6 end-4 lg:end-6 z-50 px-4 py-2.5 rounded-xl studio-panel shadow-lg flex items-center gap-2 text-xs font-medium text-[var(--app-text)]">
           <Check className="w-4 h-4 text-[var(--app-text-secondary)]" />
           <span>{toastMessage}</span>
         </div>
@@ -1896,6 +1955,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
         ref={fileInputRef}
         type="file"
         accept="image/*"
+        aria-label="Upload new image layer"
         onChange={handleImageUpload}
         className="hidden"
       />
@@ -1905,6 +1965,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
         ref={replaceFileInputRef}
         type="file"
         accept="image/*"
+        aria-label="Replace selected photo layer"
         onChange={handleReplacePhotoInPlace}
         className="hidden"
       />
@@ -1912,7 +1973,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
       {/* ───────────────────────────────────────────────────────────────────── */}
       {/* TOP STUDIO TOOLBAR                                                    */}
       {/* ───────────────────────────────────────────────────────────────────── */}
-      <header className="editor-top-toolbar h-13 sm:h-14 border-b border-[var(--app-border-subtle)] px-2 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 transition-colors z-30 pt-[env(safe-area-inset-top,0px)] bg-[var(--app-surface)] text-[var(--app-text)]">
+      <header className="editor-top-toolbar min-h-13 sm:min-h-14 h-auto flex-wrap gap-y-1 py-1 border-b border-[var(--app-border-subtle)] px-2 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 transition-colors z-30 pt-[env(safe-area-inset-top,0px)] bg-[var(--app-surface)] text-[var(--app-text)]">
         {/* Left: Back & Title */}
         <div className="flex items-center gap-1 sm:gap-2.5 flex-1 min-w-0">
           <a
@@ -1921,13 +1982,14 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
             title="Return to Studio Home / Templates"
             aria-label="Return to Templates"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
           </a>
 
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <input
               type="text"
-              maxLength={120}
+              maxLength={200}
+              aria-label="Document title"
               value={doc.title}
               onChange={(e) => setDoc((prev) => ({ ...prev, title: e.target.value }))}
               onBlur={(e) => commitDocumentChange({ ...doc, title: e.target.value })}
@@ -1936,8 +1998,8 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
               }`}
               title="Click to rename document"
             />
-            <span className="hidden xl:inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-[#81786d]/10 text-[#81786d] shrink-0">
-              {doc.canvasWidth} × {doc.canvasHeight} px
+            <span dir="ltr" className="hidden 2xl:inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-[#81786d]/10 text-[#81786d] shrink-0 tabular-nums">
+              {formatCount(doc.canvasWidth)} × {formatCount(doc.canvasHeight)} px
             </span>
           </div>
         </div>
@@ -1978,7 +2040,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="text-xs font-mono w-12 text-center text-[#81786d]">
+            <span dir="ltr" className="text-xs font-mono w-12 text-center text-[#81786d] tabular-nums">
               {Math.round(zoom * 100)}%
             </span>
             <button
@@ -2011,7 +2073,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
               <span className="hidden md:inline">View</span>
               <ChevronDown className="w-3 h-3" />
             </summary>
-            <div className={`absolute right-0 top-full mt-2 w-52 max-w-[calc(100vw-16px)] rounded-xl border p-2 shadow-2xl z-50 flex flex-col gap-1 canvas-utility-popover ${
+            <div className={`absolute end-0 top-full mt-2 w-52 max-w-[calc(100vw-16px)] rounded-xl border p-2 shadow-2xl z-50 flex flex-col gap-1 canvas-utility-popover ${
               isLight ? 'bg-white border-[#e3ddd3]' : 'bg-[#211e19] border-[#39342d]'
             }`}>
               <button
@@ -2019,7 +2081,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   setShowGrid((shown) => !shown);
                   e.currentTarget.closest('details')?.removeAttribute('open');
                 }}
-                className={`w-full px-2 py-2 text-left text-xs flex items-center justify-between cursor-pointer transition-colors ${
+                className={`w-full px-2 py-2 text-start text-xs flex items-center justify-between cursor-pointer transition-colors ${
                   isLight ? 'hover:bg-[#f0ede7]' : 'hover:bg-[#29251f]'
                 }`}
                 aria-pressed={showGrid}
@@ -2032,7 +2094,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   setZoom(1);
                   e.currentTarget.closest('details')?.removeAttribute('open');
                 }}
-                className={`w-full px-2 py-2 text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                className={`w-full px-2 py-2 text-start text-xs flex items-center gap-2 cursor-pointer transition-colors ${
                   isLight ? 'hover:bg-[#f0ede7]' : 'hover:bg-[#29251f]'
                 }`}
               >
@@ -2043,7 +2105,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   handleFitCardToCanvas();
                   e.currentTarget.closest('details')?.removeAttribute('open');
                 }}
-                className={`w-full px-2 py-2 text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                className={`w-full px-2 py-2 text-start text-xs flex items-center gap-2 cursor-pointer transition-colors ${
                   isLight ? 'hover:bg-[#f0ede7]' : 'hover:bg-[#29251f]'
                 }`}
                 title="Scale and reflow the layers to fit the canvas"
@@ -2058,7 +2120,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   showToast('Layers aligned to grid');
                   e.currentTarget.closest('details')?.removeAttribute('open');
                 }}
-                className={`w-full px-2 py-2 text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                className={`w-full px-2 py-2 text-start text-xs flex items-center gap-2 cursor-pointer transition-colors ${
                   isLight ? 'hover:bg-[#f0ede7]' : 'hover:bg-[#29251f]'
                 }`}
                 title="Align layers to an 8px baseline grid"
@@ -2070,7 +2132,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   setAmbientModeEnabled((enabled) => !enabled);
                   e.currentTarget.closest('details')?.removeAttribute('open');
                 }}
-                className={`w-full px-2 py-2 text-left text-xs flex items-center justify-between cursor-pointer transition-colors ${
+                className={`w-full px-2 py-2 text-start text-xs flex items-center justify-between cursor-pointer transition-colors ${
                   isLight ? 'hover:bg-[#f0ede7]' : 'hover:bg-[#29251f]'
                 }`}
                 aria-pressed={ambientModeEnabled}
@@ -2084,7 +2146,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   setCardGlowEnabled(!cardGlow);
                   e.currentTarget.closest('details')?.removeAttribute('open');
                 }}
-                className={`w-full px-2 py-2 text-left text-xs flex items-center justify-between cursor-pointer transition-colors ${
+                className={`w-full px-2 py-2 text-start text-xs flex items-center justify-between cursor-pointer transition-colors ${
                   isLight ? 'hover:bg-[#f0ede7]' : 'hover:bg-[#29251f]'
                 }`}
                 aria-pressed={cardGlow}
@@ -2097,7 +2159,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   handleSaveCurrentProject();
                   e.currentTarget.closest('details')?.removeAttribute('open');
                 }}
-                className={`w-full px-2 py-2 text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                className={`w-full px-2 py-2 text-start text-xs flex items-center gap-2 cursor-pointer transition-colors ${
                   isLight ? 'hover:bg-[#f0ede7]' : 'hover:bg-[#29251f]'
                 }`}
                 title="Save editable copy to Saved Edits"
@@ -2110,7 +2172,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   setIs3DMode((enabled) => !enabled);
                   e.currentTarget.closest('details')?.removeAttribute('open');
                 }}
-                className={`w-full px-2 py-2 text-left text-xs flex items-center justify-between cursor-pointer transition-colors ${
+                className={`w-full px-2 py-2 text-start text-xs flex items-center justify-between cursor-pointer transition-colors ${
                   isLight ? 'hover:bg-[#f0ede7]' : 'hover:bg-[#29251f]'
                 }`}
                 aria-pressed={is3DMode}
@@ -2145,7 +2207,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
               <span>More</span>
               <ChevronDown className="w-3 h-3" />
             </summary>
-            <div className={`absolute right-0 top-full mt-2 w-52 max-w-[calc(100vw-16px)] rounded-xl border p-1 shadow-2xl z-50 flex flex-col gap-0.5 canvas-utility-popover ${
+            <div className={`absolute end-0 top-full mt-2 w-52 max-w-[calc(100vw-16px)] rounded-xl border p-1 shadow-2xl z-50 flex flex-col gap-0.5 canvas-utility-popover ${
               isLight ? 'bg-white border-[#e3ddd3]' : 'bg-[#211e19] border-[#39342d]'
             }`}>
               <button
@@ -2153,7 +2215,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   setTemplateDrawerOpen(true);
                   e.currentTarget.closest('details')?.removeAttribute('open');
                 }}
-                className={`xl:hidden w-full text-left px-3 py-2 text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                className={`xl:hidden w-full text-start px-3 py-2 text-xs flex items-center gap-2 cursor-pointer transition-colors ${
                   isLight ? 'hover:bg-[#f0ece4]' : 'hover:bg-[#29251f]'
                 }`}
               >
@@ -2165,7 +2227,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                     onToggleTheme();
                     e.currentTarget.closest('details')?.removeAttribute('open');
                   }}
-                  className={`w-full text-left px-3 py-2 text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                  className={`w-full text-start px-3 py-2 text-xs flex items-center gap-2 cursor-pointer transition-colors ${
                     isLight ? 'hover:bg-[#f0ece4]' : 'hover:bg-[#29251f]'
                   }`}
                 >
@@ -2179,7 +2241,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   setMediaModalOpen(true);
                   e.currentTarget.closest('details')?.removeAttribute('open');
                 }}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer ${
+                className={`w-full text-start px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer ${
                   isLight ? 'hover:bg-[#f0ece4]' : 'hover:bg-[#29251f]'
                 }`}
                 title="Search and import book or song cover & metadata"
@@ -2192,7 +2254,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   handleCreateBlank();
                   e.currentTarget.closest('details')?.removeAttribute('open');
                 }}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer ${
+                className={`w-full text-start px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer ${
                   isLight ? 'hover:bg-[#f0ece4]' : 'hover:bg-[#29251f]'
                 }`}
               >
@@ -2232,13 +2294,13 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
 
             {exportDropdownOpen && (
               <div
-                className={`absolute right-0 top-full mt-2 w-52 max-w-[calc(100vw-16px)] rounded-xl border p-1 shadow-2xl z-50 flex flex-col gap-0.5 canvas-utility-popover ${
+                className={`absolute end-0 top-full mt-2 w-52 max-w-[calc(100vw-16px)] rounded-xl border p-1 shadow-2xl z-50 flex flex-col gap-0.5 canvas-utility-popover ${
                   isLight ? 'bg-white border-[#e3ddd3]' : 'bg-[#211e19] border-[#39342d]'
                 }`}
               >
                 <button
                   onClick={() => handleExport('png')}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
+                  className={`w-full text-start px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
                     isLight ? 'hover:bg-[#f0ece4]' : 'hover:bg-[#29251f]'
                   }`}
                 >
@@ -2247,7 +2309,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                 </button>
                 <button
                   onClick={() => handleExport('webp')}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
+                  className={`w-full text-start px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
                     isLight ? 'hover:bg-[#f0ece4]' : 'hover:bg-[#29251f]'
                   }`}
                 >
@@ -2256,7 +2318,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                 </button>
                 <button
                   onClick={() => handleExport('jpeg')}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
+                  className={`w-full text-start px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
                     isLight ? 'hover:bg-[#f0ece4]' : 'hover:bg-[#29251f]'
                   }`}
                 >
@@ -2269,7 +2331,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                 </div>
                 <button
                   onClick={() => handleExport('4k')}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
+                  className={`w-full text-start px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
                     isLight ? 'hover:bg-[#f0ece4]' : 'hover:bg-[#29251f]'
                   }`}
                 >
@@ -2345,6 +2407,8 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
         >
           <input
             type="text"
+            maxLength={500}
+            aria-label="Quick command prompt"
             value={quickCommandText}
             onChange={(e) => setQuickCommandText(e.target.value)}
             placeholder="Describe a small change to this design"
@@ -2374,7 +2438,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
         {/* LEFT TOOLBAR: Add Elements (Desktop) */}
         <aside
-          className={`hidden lg:flex w-16 border-r flex-col items-center py-4 gap-2 shrink-0 transition-colors z-20 ${
+          className={`hidden lg:flex w-16 border-e flex-col items-center py-4 gap-2 shrink-0 transition-colors z-20 ${
             isLight ? 'bg-white border-[#e3ddd3]' : 'bg-[#171513] border-[#29251f]'
           }`}
         >
@@ -2395,7 +2459,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
               <FilePlus className="w-4 h-4" />
               <span>Add</span>
             </summary>
-            <div className={`absolute left-full top-0 ml-2 z-50 w-72 rounded-2xl border p-3 shadow-2xl canvas-utility-popover canvas-add-menu ${
+            <div className={`absolute start-full top-0 ms-2 z-50 w-72 max-w-[calc(100vw-6rem)] rounded-2xl border p-3 shadow-2xl canvas-utility-popover canvas-add-menu ${
               isLight ? 'bg-white border-[#e3ddd3]' : 'bg-[#171513] border-[#39342d]'
             }`}>
               <h4 className="px-1 pb-2 text-xs font-semibold">Add to canvas</h4>
@@ -2635,7 +2699,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
             {/* Stamps Popover Menu */}
             {stampsDrawerOpen && (
               <div
-                className={`absolute left-full top-0 ml-2 w-64 rounded-2xl border p-2.5 shadow-2xl z-50 canvas-utility-popover flex flex-col gap-2 ${
+                className={`absolute start-full top-0 ms-2 w-64 max-w-[calc(100vw-6rem)] rounded-2xl border p-2.5 shadow-2xl z-50 canvas-utility-popover flex flex-col gap-2 ${
                   isLight ? 'bg-white border-[#e3ddd3]' : 'bg-[#211e19] border-[#39342d]'
                 }`}
               >
@@ -2651,7 +2715,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   </button>
                 </div>
 
-                <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto overscroll-contain pr-1">
+                <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto overscroll-contain pe-1">
                   {/* Rubber Stamp */}
                   <button
                     onClick={() => {
@@ -2936,6 +3000,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
               <div
                 ref={canvasElementRef}
                 id="aesthetic-card-canvas"
+                dir="ltr"
               onClick={(e) => {
                 e.stopPropagation();
                 setSelectedId(null);
@@ -3006,7 +3071,8 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         editingTextId === obj.id && !exporting ? (
                           <textarea
                             autoFocus
-                            maxLength={5000}
+                            maxLength={10000}
+                            aria-label={`Edit ${obj.name}`}
                             value={obj.text}
                             onChange={(e) => updateObject(obj.id, { text: e.target.value }, false)}
                             onBlur={() => {
@@ -3112,9 +3178,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                                 : {}),
                             }}
                           >
-                            <img
+                            <FallbackImage
                               src={typeof obj.filteredSrc === 'string' && obj.filteredSrc ? obj.filteredSrc : typeof obj.src === 'string' ? obj.src : ''}
                               alt={obj.name}
+                              fallbackLabel={obj.name || 'Photo'}
+                              fallbackClassName="bg-black/15 text-current text-xs pointer-events-none"
                               crossOrigin={
                                 (typeof obj.filteredSrc === 'string' && obj.filteredSrc
                                   ? obj.filteredSrc
@@ -3125,10 +3193,6 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                                   ? 'anonymous'
                                   : undefined
                               }
-                              onError={(e) => {
-                                e.currentTarget.style.opacity = '0.2';
-                                e.currentTarget.title = 'Image failed to load';
-                              }}
                               style={{
                                 width: '100%',
                                 height: '100%',
@@ -3573,7 +3637,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
         {/* RIGHT SIDEBAR: Inspector & Layers (Desktop)                         */}
         {/* ─────────────────────────────────────────────────────────────────── */}
         <aside
-          className={`hidden lg:flex min-h-0 w-80 border-l flex-col shrink-0 transition-colors z-20 ${
+          className={`hidden lg:flex min-h-0 w-80 border-s flex-col shrink-0 transition-colors z-20 ${
             isLight ? 'bg-white border-[#e3ddd3]' : 'bg-[#171513] border-[#29251f]'
           }`}
         >
@@ -3603,7 +3667,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>Layers ({doc.objects.length})</span>
+              <span className="tabular-nums">Layers ({formatCount(doc.objects.length)})</span>
             </button>
             <button
               onClick={() => setActiveSidebarTab('recycle')}
@@ -3628,20 +3692,21 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
               {selectedObject ? (
                 <>
                   {/* Object Header: Name & Quick Actions */}
-                  <div className="sticky top-0 z-10 -mx-4 px-4 py-2 flex items-center justify-between border-b border-[#39342d]/30 bg-[var(--app-surface)]">
-                    <div>
-                      <span className="text-xs font-mono text-[#81786d] capitalize">
+                  <div className="sticky top-0 z-10 -mx-4 px-4 py-2 flex items-center justify-between gap-2 border-b border-[#39342d]/30 bg-[var(--app-surface)]">
+                    <div className="min-w-0 flex-1 me-2">
+                      <span className="text-xs font-mono text-[#81786d] capitalize block">
                         {selectedObject.type} layer
                       </span>
-                      <h4 className="text-sm font-semibold truncate max-w-[170px]">
+                      <h4 className="text-sm font-semibold truncate [overflow-wrap:anywhere]" title={selectedObject.name}>
                         {selectedObject.name}
                       </h4>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={() =>
                           updateObject(selectedObject.id, { locked: !selectedObject.locked })
                         }
+                        aria-label={selectedObject.locked ? `Unlock ${selectedObject.name}` : `Lock ${selectedObject.name}`}
                         className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                           selectedObject.locked
                             ? isLight
@@ -3657,6 +3722,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       </button>
                       <button
                         onClick={() => duplicateObject(selectedObject.id)}
+                        aria-label={`Duplicate ${selectedObject.name}`}
                         className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                           isLight
                             ? 'border-[#e3ddd3] text-[#81786d] hover:bg-[#f0ece4]'
@@ -3669,7 +3735,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       <button
                         onClick={() => deleteObject(selectedObject.id)}
                         aria-label={`Delete ${selectedObject.name}`}
-                        className={`px-2 py-1.5 rounded-lg border text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer flex items-center gap-1.5 text-xs ${
+                        className={`px-2 py-1.5 rounded-lg border text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer flex items-center gap-1.5 text-xs shrink-0 ${
                           isLight ? 'border-[#e3ddd3]' : 'border-[#39342d]'
                         }`}
                         title="Delete layer"
@@ -3704,6 +3770,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         <span className="text-[#81786d]">X</span>
                         <input
                           type="number"
+                          aria-label="X coordinate"
                           min={-10000}
                           max={10000}
                           value={selectedObject.x}
@@ -3719,6 +3786,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         <span className="text-[#81786d]">Y</span>
                         <input
                           type="number"
+                          aria-label="Y coordinate"
                           min={-10000}
                           max={10000}
                           value={selectedObject.y}
@@ -3734,12 +3802,13 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         <span className="text-[#81786d]">W</span>
                         <input
                           type="number"
-                          min={10}
-                          max={4096}
+                          aria-label="Layer width"
+                          min={1}
+                          max={16384}
                           value={selectedObject.width}
                           onChange={(e) =>
                             updateObject(selectedObject.id, {
-                              width: Math.max(10, Math.min(4096, Number(e.target.value) || 10)),
+                              width: Math.max(1, Math.min(16384, Number(e.target.value) || 1)),
                             })
                           }
                           className="w-full bg-transparent focus:outline-none"
@@ -3749,12 +3818,13 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         <span className="text-[#81786d]">H</span>
                         <input
                           type="number"
-                          min={10}
-                          max={4096}
+                          aria-label="Layer height"
+                          min={1}
+                          max={16384}
                           value={selectedObject.height}
                           onChange={(e) =>
                             updateObject(selectedObject.id, {
-                              height: Math.max(10, Math.min(4096, Number(e.target.value) || 10)),
+                              height: Math.max(1, Math.min(16384, Number(e.target.value) || 1)),
                             })
                           }
                           className="w-full bg-transparent focus:outline-none"
@@ -3766,6 +3836,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       <div className="flex items-center gap-1 font-mono">
                         <input
                           type="number"
+                          aria-label="Rotation angle"
                           value={selectedObject.rotation || 0}
                           onChange={(e) => {
                             const raw = Number(e.target.value);
@@ -3789,7 +3860,8 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       <span className="text-xs font-semibold text-[#81786d]">Typography & Content</span>
                       {/* Text content textarea */}
                       <textarea
-                        maxLength={5000}
+                        maxLength={10000}
+                        aria-label="Text layer content"
                         value={selectedObject.text}
                         onChange={(e) => updateObject(selectedObject.id, { text: e.target.value })}
                         rows={3}
@@ -3802,7 +3874,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       {/* Font Family */}
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center justify-between">
-                          <label className="text-[11px] text-[#81786d]">Font Family</label>
+                          <label htmlFor="desktop-font-family" className="text-[11px] text-[#81786d]">Font Family</label>
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
@@ -3823,11 +3895,13 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                             ref={fontUploadInputRef}
                             type="file"
                             accept=".woff2,.woff,.ttf,.otf"
+                            aria-label="Upload custom font file"
                             onChange={handleCustomFontUpload}
                             className="hidden"
                           />
                         </div>
                         <select
+                          id="desktop-font-family"
                           value={resolveCanvasFontFamily(selectedObject.fontFamily)}
                           onChange={(e) => updateObject(selectedObject.id, { fontFamily: e.target.value })}
                           className={`w-full p-2 rounded-lg text-xs border focus:outline-none ${
@@ -3854,8 +3928,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       {/* Font Size & Weight */}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="flex flex-col gap-1">
-                          <label className="text-[11px] text-[#81786d]">Size ({selectedObject.fontSize}px)</label>
+                          <label htmlFor="desktop-font-size" className="text-[11px] text-[#81786d]">Size ({selectedObject.fontSize}px)</label>
                           <input
+                            id="desktop-font-size"
                             type="range"
                             min={10}
                             max={96}
@@ -3865,8 +3940,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                           />
                         </div>
                         <div className="flex flex-col gap-1">
-                          <label className="text-[11px] text-[#81786d]">Weight</label>
+                          <label htmlFor="desktop-font-weight" className="text-[11px] text-[#81786d]">Weight</label>
                           <select
+                            id="desktop-font-weight"
                             value={selectedObject.fontWeight}
                             onChange={(e) =>
                               updateObject(selectedObject.id, {
@@ -3890,8 +3966,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       {/* Line Height & Letter Spacing */}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="flex flex-col gap-1">
-                          <label className="text-[11px] text-[#81786d]">Line Height ({selectedObject.lineHeight || 1.3})</label>
+                          <label htmlFor="desktop-line-height" className="text-[11px] text-[#81786d]">Line Height ({selectedObject.lineHeight || 1.3})</label>
                           <input
+                            id="desktop-line-height"
                             type="range"
                             min={0.9}
                             max={2.5}
@@ -3902,8 +3979,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                           />
                         </div>
                         <div className="flex flex-col gap-1">
-                          <label className="text-[11px] text-[#81786d]">Letter Spacing ({selectedObject.letterSpacing || 0}px)</label>
+                          <label htmlFor="desktop-letter-spacing" className="text-[11px] text-[#81786d]">Letter Spacing ({selectedObject.letterSpacing || 0}px)</label>
                           <input
+                            id="desktop-letter-spacing"
                             type="range"
                             min={-2}
                             max={12}
@@ -3918,8 +3996,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       {/* Color & Alignment */}
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-1.5">
-                          <label className="text-[11px] text-[#81786d]">Color</label>
+                          <label htmlFor="desktop-text-color" className="text-[11px] text-[#81786d]">Color</label>
                           <input
+                            id="desktop-text-color"
                             type="color"
                             value={toHex6(selectedObject.color, '#191715')}
                             onChange={(e) => updateObject(selectedObject.id, { color: e.target.value })}
@@ -3960,7 +4039,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       {/* Text Case & Italic */}
                       <div className="flex items-center justify-between text-xs pt-1 border-t border-current/10">
                         <div className="flex items-center gap-1">
-                          <span className="text-[11px] text-[#81786d] mr-1">Case:</span>
+                          <span className="text-[11px] text-[#81786d] me-1">Case:</span>
                           {(['normal', 'uppercase', 'lowercase'] as const).map((c) => (
                             <button
                               key={c}
@@ -4187,6 +4266,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                           </div>
                           <input
                             type="range"
+                            aria-label="Image zoom"
                             min={1}
                             max={3}
                             step={0.05}
@@ -4198,8 +4278,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
 
                         <div className="grid grid-cols-2 gap-2">
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-[10px] text-[#81786d]">Pan X ({(selectedObject as any).panX || 0}%)</span>
+                            <label htmlFor="desktop-image-pan-x" className="text-[10px] text-[#81786d]">Pan X ({(selectedObject as any).panX || 0}%)</label>
                             <input
+                              id="desktop-image-pan-x"
                               type="range"
                               min={-50}
                               max={50}
@@ -4209,8 +4290,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                             />
                           </div>
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-[10px] text-[#81786d]">Pan Y ({(selectedObject as any).panY || 0}%)</span>
+                            <label htmlFor="desktop-image-pan-y" className="text-[10px] text-[#81786d]">Pan Y ({(selectedObject as any).panY || 0}%)</label>
                             <input
+                              id="desktop-image-pan-y"
                               type="range"
                               min={-50}
                               max={50}
@@ -4224,10 +4306,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
 
                       {/* Corner Radius & Opacity */}
                       <div className="flex flex-col gap-1">
-                        <label className="text-[11px] text-[#81786d]">
+                        <label htmlFor="desktop-image-radius" className="text-[11px] text-[#81786d]">
                           Corner Radius ({selectedObject.borderRadius}px)
                         </label>
                         <input
+                          id="desktop-image-radius"
                           type="range"
                           min={0}
                           max={100}
@@ -4238,10 +4321,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       </div>
 
                       <div className="flex flex-col gap-1">
-                        <label className="text-[11px] text-[#81786d]">
+                        <label htmlFor="desktop-image-opacity" className="text-[11px] text-[#81786d]">
                           Opacity ({Math.round(selectedObject.opacity * 100)}%)
                         </label>
                         <input
+                          id="desktop-image-opacity"
                           type="range"
                           min={0.1}
                           max={1}
@@ -4261,8 +4345,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       {/* Fill & Stroke */}
                       <div className="grid grid-cols-2 gap-3">
                         <div className="flex items-center gap-2">
-                          <label className="text-[11px] text-[#81786d]">Fill</label>
+                          <label htmlFor="desktop-shape-fill" className="text-[11px] text-[#81786d]">Fill</label>
                           <input
+                            id="desktop-shape-fill"
                             type="color"
                             value={toHex6(selectedObject.fill, '#191715')}
                             onChange={(e) => updateObject(selectedObject.id, { fill: e.target.value })}
@@ -4270,8 +4355,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                           />
                         </div>
                         <div className="flex items-center gap-2">
-                          <label className="text-[11px] text-[#81786d]">Border</label>
+                          <label htmlFor="desktop-shape-border" className="text-[11px] text-[#81786d]">Border</label>
                           <input
+                            id="desktop-shape-border"
                             type="color"
                             value={toHex6(selectedObject.stroke, '#000000')}
                             onChange={(e) => updateObject(selectedObject.id, { stroke: e.target.value })}
@@ -4281,10 +4367,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       </div>
 
                       <div className="flex flex-col gap-1">
-                        <label className="text-[11px] text-[#81786d]">
+                        <label htmlFor="desktop-shape-border-width" className="text-[11px] text-[#81786d]">
                           Border Width ({selectedObject.strokeWidth}px)
                         </label>
                         <input
+                          id="desktop-shape-border-width"
                           type="range"
                           min={0}
                           max={20}
@@ -4296,10 +4383,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
 
                       {selectedObject.shape === 'rounded-rect' && (
                         <div className="flex flex-col gap-1">
-                          <label className="text-[11px] text-[#81786d]">
+                          <label htmlFor="desktop-shape-radius" className="text-[11px] text-[#81786d]">
                             Corner Radius ({selectedObject.borderRadius}px)
                           </label>
                           <input
+                            id="desktop-shape-radius"
                             type="range"
                             min={0}
                             max={60}
@@ -4313,8 +4401,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       {/* Rubber Stamp Text Control */}
                       {selectedObject.shape === 'rubber-stamp' && (
                         <div className="flex flex-col gap-1 pt-1">
-                          <label className="text-[11px] text-[#81786d]">Rubber Stamp Text</label>
+                          <label htmlFor="desktop-stamp-text" className="text-[11px] text-[#81786d]">Rubber Stamp Text</label>
                           <input
+                            id="desktop-stamp-text"
                             type="text"
                             maxLength={50}
                             value={selectedObject.stampText || 'APPROVED'}
@@ -4330,10 +4419,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       {/* 5-Star Rating Control */}
                       {selectedObject.shape === 'rating-stars' && (
                         <div className="flex flex-col gap-1 pt-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-[#81786d]">Star Rating ({selectedObject.starRating ?? 5.0} / 5.0)</span>
-                          </div>
+                          <label htmlFor="desktop-star-rating" className="flex items-center justify-between text-xs text-[#81786d]">
+                            <span>Star Rating ({selectedObject.starRating ?? 5.0} / 5.0)</span>
+                          </label>
                           <input
+                            id="desktop-star-rating"
                             type="range"
                             min="0.5"
                             max="5.0"
@@ -4349,10 +4439,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       {(selectedObject.shape === 'barcode' || selectedObject.shape === 'qr-code') && (
                         <div className="flex flex-col gap-2 p-2.5 rounded-xl border border-current/15 bg-black/10 pt-2">
                           <div className="flex items-center justify-between text-xs font-semibold">
-                            <span>{selectedObject.shape === 'qr-code' ? 'Live QR Payload' : 'Live Barcode Payload'}</span>
+                            <label htmlFor="desktop-code-payload">{selectedObject.shape === 'qr-code' ? 'Live QR Payload' : 'Live Barcode Payload'}</label>
                             <span className="text-[10px] text-[#24211b] dark:text-[#E2D9C8] font-mono">Real-time SVG</span>
                           </div>
                           <input
+                            id="desktop-code-payload"
                             type="text"
                             maxLength={selectedObject.shape === 'qr-code' ? 134 : 80}
                             value={selectedObject.payload || ''}
@@ -4404,10 +4495,10 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                 <div className="flex flex-col gap-5">
                   <div className={`border p-3 ${isLight ? 'border-[#e3ddd3] bg-[#f8f5ef]' : 'border-[#39342d] bg-[#211e19]'}`}>
                     <h4 className="text-sm font-semibold text-[var(--app-text-primary)]">Quick start</h4>
-                    <ol className="mt-2 space-y-1.5 text-xs leading-relaxed text-[var(--app-text-secondary)]">
-                      <li><span className="font-semibold text-[var(--app-text-primary)]">1.</span> Choose <strong>Add</strong> to place text, a photo, or a shape.</li>
-                      <li><span className="font-semibold text-[var(--app-text-primary)]">2.</span> Select an item to edit it here or on the canvas.</li>
-                      <li><span className="font-semibold text-[var(--app-text-primary)]">3.</span> Use <strong>Delete</strong> to remove it, or Undo to restore it.</li>
+                    <ol className="mt-2 space-y-1.5 text-xs leading-relaxed text-[var(--app-text-secondary)] ps-1">
+                      <li><span dir="ltr" className="font-semibold text-[var(--app-text-primary)]">1.</span> Choose <strong>Add</strong> to place text, a photo, or a shape.</li>
+                      <li><span dir="ltr" className="font-semibold text-[var(--app-text-primary)]">2.</span> Select an item to edit it here or on the canvas.</li>
+                      <li><span dir="ltr" className="font-semibold text-[var(--app-text-primary)]">3.</span> Use <strong>Delete</strong> to remove it, or Undo to restore it.</li>
                     </ol>
                   </div>
                   <div className="pb-3 border-b border-[#39342d]/30">
@@ -4420,7 +4511,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       isLight ? 'text-[#6b6257]' : 'text-[#a0a5ad]'
                     }`}>
                       <span>Canvas size</span>
-                      <span className="font-mono text-[11px]">{doc.canvasWidth} × {doc.canvasHeight}</span>
+                      <span dir="ltr" className="font-mono text-[11px] tabular-nums">{formatCount(doc.canvasWidth)} × {formatCount(doc.canvasHeight)}</span>
                     </summary>
                     <div className="flex flex-col gap-1.5 mt-1">
                       {CANVAS_DIMENSION_PRESETS.map((preset) => (
@@ -4456,7 +4547,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                             <div className="text-xs font-semibold">{preset.label}</div>
                             <div className="text-[10px] text-[#81786d]">{preset.description}</div>
                           </div>
-                          <span className="text-[10px] font-mono text-[#81786d]">
+                          <span dir="ltr" className="text-[10px] font-mono text-[#81786d] shrink-0">
                             {preset.width}×{preset.height}
                           </span>
                         </button>
@@ -4538,7 +4629,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                               if (e.currentTarget.value !== color) commitDocumentChange(replaceDocumentColor(doc, color, e.currentTarget.value));
                             }}
                             className="h-8 w-8 shrink-0 cursor-pointer" />
-                          <span className="font-mono text-[10px] text-[var(--app-text-secondary)]">{color}</span>
+                          <span dir="ltr" className="font-mono text-[10px] text-[var(--app-text-secondary)]">{color}</span>
                         </label>
                       ))}
                     </div>
@@ -4639,14 +4730,14 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                     Stacking
                   </button>
                 </div>
-                <span className="text-[11px] font-mono text-[#81786d]">
-                  {doc.objects.length} Layers
+                <span className="text-[11px] font-mono text-[#81786d] tabular-nums">
+                  {pluralize(doc.objects.length, 'Layer')}
                 </span>
               </div>
 
               {doc.objects.length === 0 ? (
                 <div className="p-8 text-center text-xs text-[#81786d]">
-                  No layers on canvas yet. Click Text, Photo, or Box on the left toolbar to add your first object.
+                  No layers on canvas yet. Choose Add on the toolbar to place your first text, photo, or shape.
                 </div>
               ) : layerViewMode === 'folders' ? (
                 /* Grouped 4-Folder Architecture */
@@ -4751,6 +4842,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                                 </div>
                                 <textarea
                                   rows={obj.text.includes('\n') ? 2 : 1}
+                                  maxLength={10000}
                                   aria-label={`Edit ${obj.name}`}
                                   value={obj.text}
                                   onChange={(e) => updateObject(obj.id, { text: e.target.value })}
@@ -5268,7 +5360,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       : 'text-[#81786d]'
                   }`}
                 >
-                  Layers ({doc.objects.length})
+                  Layers ({formatCount(doc.objects.length)})
                 </button>
               </div>
               <button
@@ -5286,7 +5378,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   <div className="flex flex-col gap-4">
                     {/* Mobile Inspector Header with Quick Layer Switcher */}
                     <div className="sticky top-0 z-10 -mx-4 px-4 py-2 flex items-center justify-between border-b border-current/10 bg-[var(--app-surface)]">
-                      <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
+                      <div className="flex items-center gap-2 min-w-0 flex-1 me-2">
                         <select
                           value={selectedObject.id}
                           onChange={(e) => setSelectedId(e.target.value)}
@@ -5340,9 +5432,10 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                     {selectedObject.type === 'text' && (
                       <div className="flex flex-col gap-3">
                         <div className="flex flex-col gap-1">
-                          <label className="text-xs font-semibold">Text Content</label>
+                          <label htmlFor="mobile-text-content" className="text-xs font-semibold">Text Content</label>
                           <textarea
-                            maxLength={5000}
+                            id="mobile-text-content"
+                            maxLength={10000}
                             value={(selectedObject as TextCanvasObject).text}
                             onChange={(e) => updateObject(selectedObject.id, { text: e.target.value })}
                             rows={2}
@@ -5354,8 +5447,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
 
                         {/* Font Family */}
                         <div className="flex flex-col gap-1">
-                          <label className="text-[11px] font-semibold text-[#81786d]">Font Family</label>
+                          <label htmlFor="mobile-font-family" className="text-[11px] font-semibold text-[#81786d]">Font Family</label>
                           <select
+                            id="mobile-font-family"
                             value={resolveCanvasFontFamily((selectedObject as TextCanvasObject).fontFamily)}
                             onChange={(e) => updateObject(selectedObject.id, { fontFamily: e.target.value })}
                             className={`w-full p-2 rounded-lg text-xs border focus:outline-none ${
@@ -5382,8 +5476,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         {/* Size & Weight */}
                         <div className="grid grid-cols-2 gap-2">
                           <div className="flex flex-col gap-1">
-                            <label className="text-[11px] text-[#81786d]">Size ({(selectedObject as TextCanvasObject).fontSize}px)</label>
+                            <label htmlFor="mobile-font-size" className="text-[11px] text-[#81786d]">Size ({(selectedObject as TextCanvasObject).fontSize}px)</label>
                             <input
+                              id="mobile-font-size"
                               type="range"
                               min={10}
                               max={96}
@@ -5393,8 +5488,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                             />
                           </div>
                           <div className="flex flex-col gap-1">
-                            <label className="text-[11px] text-[#81786d]">Weight</label>
+                            <label htmlFor="mobile-font-weight" className="text-[11px] text-[#81786d]">Weight</label>
                             <select
+                              id="mobile-font-weight"
                               value={(selectedObject as TextCanvasObject).fontWeight}
                               onChange={(e) =>
                                 updateObject(selectedObject.id, {
@@ -5418,8 +5514,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         {/* Color & Alignment */}
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-1.5">
-                            <label className="text-[11px] text-[#81786d]">Color</label>
+                            <label htmlFor="mobile-text-color" className="text-[11px] text-[#81786d]">Color</label>
                             <input
+                              id="mobile-text-color"
                               type="color"
                               value={toHex6((selectedObject as TextCanvasObject).color, '#191715')}
                               onChange={(e) => updateObject(selectedObject.id, { color: e.target.value })}
@@ -5451,8 +5548,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       <div className="flex flex-col gap-3">
                         <div className="grid grid-cols-2 gap-2">
                           <div className="flex items-center gap-2">
-                            <label className="text-[11px] text-[#81786d]">Fill Color</label>
+                            <label htmlFor="mobile-shape-fill" className="text-[11px] text-[#81786d]">Fill Color</label>
                             <input
+                              id="mobile-shape-fill"
                               type="color"
                               value={toHex6((selectedObject as any).fill, '#ffffff')}
                               onChange={(e) => updateObject(selectedObject.id, { fill: e.target.value } as any)}
@@ -5460,8 +5558,9 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                             />
                           </div>
                           <div className="flex items-center gap-2">
-                            <label className="text-[11px] text-[#81786d]">Border Color</label>
+                            <label htmlFor="mobile-shape-border" className="text-[11px] text-[#81786d]">Border Color</label>
                             <input
+                              id="mobile-shape-border"
                               type="color"
                               value={toHex6((selectedObject as any).stroke, '#000000')}
                               onChange={(e) => updateObject(selectedObject.id, { stroke: e.target.value } as any)}
@@ -5471,10 +5570,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         </div>
 
                         <div className="flex flex-col gap-1">
-                          <label className="text-[11px] text-[#81786d]">
+                          <label htmlFor="mobile-shape-border-width" className="text-[11px] text-[#81786d]">
                             Border Width ({(selectedObject as any).strokeWidth || 0}px)
                           </label>
                           <input
+                            id="mobile-shape-border-width"
                             type="range"
                             min={0}
                             max={20}
@@ -5486,10 +5586,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
 
                         {((selectedObject as any).shape === 'rect' || (selectedObject as any).shape === 'rounded-rect') && (
                           <div className="flex flex-col gap-1">
-                            <label className="text-[11px] text-[#81786d]">
+                            <label htmlFor="mobile-shape-radius" className="text-[11px] text-[#81786d]">
                               Corner Radius ({(selectedObject as any).borderRadius || 0}px)
                             </label>
                             <input
+                              id="mobile-shape-radius"
                               type="range"
                               min={0}
                               max={60}
@@ -5650,10 +5751,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         </div>
 
                         <div className="flex flex-col gap-1">
-                          <label className="text-[11px] text-[#81786d]">
+                          <label htmlFor="mobile-image-opacity" className="text-[11px] text-[#81786d]">
                             Opacity ({Math.round(((selectedObject as any).opacity ?? 1) * 100)}%)
                           </label>
                           <input
+                            id="mobile-image-opacity"
                             type="range"
                             min={0.1}
                             max={1}
@@ -5665,10 +5767,11 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         </div>
 
                         <div className="flex flex-col gap-1">
-                          <label className="text-[11px] text-[#81786d]">
+                          <label htmlFor="mobile-image-radius" className="text-[11px] text-[#81786d]">
                             Corner Radius ({(selectedObject as any).borderRadius || 0}px)
                           </label>
                           <input
+                            id="mobile-image-radius"
                             type="range"
                             min={0}
                             max={60}
@@ -5720,12 +5823,12 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                           <span className="text-[#81786d]">W</span>
                           <input
                             type="number"
-                            min={10}
-                            max={4096}
+                            min={1}
+                            max={16384}
                             value={selectedObject.width}
                             onChange={(e) =>
                               updateObject(selectedObject.id, {
-                                width: Math.max(10, Math.min(4096, Number(e.target.value) || 10)),
+                                width: Math.max(1, Math.min(16384, Number(e.target.value) || 1)),
                               })
                             }
                             className="w-full bg-transparent focus:outline-none"
@@ -5736,12 +5839,12 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                           <span className="text-[#81786d]">H</span>
                           <input
                             type="number"
-                            min={10}
-                            max={4096}
+                            min={1}
+                            max={16384}
                             value={selectedObject.height}
                             onChange={(e) =>
                               updateObject(selectedObject.id, {
-                                height: Math.max(10, Math.min(4096, Number(e.target.value) || 10)),
+                                height: Math.max(1, Math.min(16384, Number(e.target.value) || 1)),
                               })
                             }
                             className="w-full bg-transparent focus:outline-none"
@@ -5899,7 +6002,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium tabular-nums ${
                     isLight ? 'bg-[#e3ddd3] text-[var(--app-accent)]' : 'bg-[#E2D9C8]/10 text-[#E2D9C8] border border-[#E2D9C8]/25'
                   }`}>
-                    {filteredTemplates.length} {filteredTemplates.length === 1 ? 'Template' : 'Templates'}
+                    {pluralize(filteredTemplates.length, 'Template')}
                   </span>
                 </div>
                 <p className="text-[13px] text-[#81786d] mt-1">
@@ -5928,6 +6031,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                       : 'border-[#39342d] hover:bg-white/10 text-[#a0aec0]'
                   }`}
                   title="Close library (Esc)"
+                  aria-label="Close template library"
                 >
                   <X className="w-4 h-4" />
                   <span className="hidden sm:inline">Close</span>
@@ -5941,14 +6045,14 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
             }`}>
               {/* Search Bar */}
               <div className="relative w-full">
-                <Search className="w-4 h-4 text-[#81786d] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#81786d] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   aria-label="Search templates"
                   value={templateSearchQuery}
                   onChange={(e) => setTemplateSearchQuery(e.target.value)}
                   placeholder="Search templates"
-                  className={`w-full pl-10 pr-9 py-2.5 rounded-xl text-xs sm:text-sm border transition-colors focus:outline-none ${
+                  className={`w-full ps-10 pe-9 py-2.5 rounded-xl text-xs sm:text-sm border transition-colors focus:outline-none ${
                     isLight
                       ? 'bg-[#f0ece4] border-[#d4cdbf] text-[var(--app-accent)] focus:border-[#24211b] focus:bg-white'
                       : 'bg-[#181d26] border-[#39342d] text-white focus:border-[#E2D9C8] focus:bg-[#2a2620]'
@@ -5957,7 +6061,8 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                 {templateSearchQuery && (
                   <button
                     onClick={() => setTemplateSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#81786d] hover:text-white"
+                    aria-label="Clear template search"
+                    className="absolute end-3 top-1/2 -translate-y-1/2 p-1 text-[#81786d] hover:text-white cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -5968,85 +6073,86 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
                 <button
                   onClick={() => setTemplateCategoryFilter('all')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                     templateCategoryFilter === 'all'
                       ? isLight ? 'bg-[#24211b] text-white shadow-sm' : 'bg-[#E2D9C8] text-[#24211b]'
                       : isLight ? 'bg-[#f0ede7] text-[#6b6257] hover:bg-[#e3ddd3]' : 'bg-[#211e19] text-[#a7a197] hover:text-white hover:bg-[#2b2721]'
                   }`}
                 >
-                  All ({templateCategoryCounts.all})
+                  All ({formatCount(templateCategoryCounts.all)})
                 </button>
 
                 <button
                   onClick={() => setTemplateCategoryFilter('pinterest')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors flex items-center gap-1.5 tabular-nums ${
                     templateCategoryFilter === 'pinterest'
                       ? isLight ? 'bg-[#24211b] text-white shadow-sm' : 'bg-[#E2D9C8] text-[#24211b]'
                       : isLight ? 'bg-[#f0ede7] text-[#6b6257] hover:bg-[#e3ddd3]' : 'bg-[#211e19] text-[#a7a197] hover:text-white hover:bg-[#2b2721]'
                   }`}
                 >
-                  <span className="whitespace-nowrap">Pinterest ({templateCategoryCounts.pinterest})</span>
+                  <span className="whitespace-nowrap">Pinterest ({formatCount(templateCategoryCounts.pinterest)})</span>
                 </button>
 
                 <button
                   onClick={() => setTemplateCategoryFilter('id-card')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                     templateCategoryFilter === 'id-card'
                       ? isLight ? 'bg-[#24211b] text-white shadow-sm' : 'bg-[#E2D9C8] text-[#24211b]'
                       : isLight ? 'bg-[#f0ede7] text-[#6b6257] hover:bg-[#e3ddd3]' : 'bg-[#211e19] text-[#a7a197] hover:text-white hover:bg-[#2b2721]'
                   }`}
                 >
-                  Aesthetic IDs & Badges ({templateCategoryCounts.idCard})
+                  Aesthetic IDs & Badges ({formatCount(templateCategoryCounts.idCard)})
                 </button>
 
                 <button
                   onClick={() => setTemplateCategoryFilter('poster')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                     templateCategoryFilter === 'poster'
                       ? isLight ? 'bg-[#24211b] text-white shadow-sm' : 'bg-[#E2D9C8] text-[#24211b]'
                       : isLight ? 'bg-[#f0ede7] text-[#6b6257] hover:bg-[#e3ddd3]' : 'bg-[#211e19] text-[#a7a197] hover:text-white hover:bg-[#2b2721]'
                   }`}
                 >
-                  Wall Art & Posters ({templateCategoryCounts.poster})
+                  Wall Art & Posters ({formatCount(templateCategoryCounts.poster)})
                 </button>
 
                 <button
                   onClick={() => setTemplateCategoryFilter('vintage')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                     templateCategoryFilter === 'vintage'
                       ? isLight ? 'bg-[#24211b] text-white shadow-sm' : 'bg-[#E2D9C8] text-[#24211b]'
                       : isLight ? 'bg-[#f0ede7] text-[#6b6257] hover:bg-[#e3ddd3]' : 'bg-[#211e19] text-[#a7a197] hover:text-white hover:bg-[#2b2721]'
                   }`}
                 >
-                  Vintage & Receipts ({templateCategoryCounts.vintage})
+                  Vintage & Receipts ({formatCount(templateCategoryCounts.vintage)})
                 </button>
 
                 <button
                   onClick={() => setTemplateCategoryFilter('minimal')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                     templateCategoryFilter === 'minimal'
                       ? isLight ? 'bg-[#24211b] text-white shadow-sm' : 'bg-[#E2D9C8] text-[#24211b]'
                       : isLight ? 'bg-[#f0ede7] text-[#6b6257] hover:bg-[#e3ddd3]' : 'bg-[#211e19] text-[#a7a197] hover:text-white hover:bg-[#2b2721]'
                   }`}
                 >
-                  Minimalist ({templateCategoryCounts.minimal})
+                  Minimalist ({formatCount(templateCategoryCounts.minimal)})
                 </button>
               </div>
             </div>
 
             {/* Grid of Templates & Saved Edits */}
             <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
-              {savedProjects.filter((p) => p.type === 'canvas').length > 0 && (
-                <div className="mb-6">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-[13px] font-medium text-[#81786d]">
-                      Saved edits ({savedProjects.filter((p) => p.type === 'canvas').length})
-                    </h4>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {savedProjects
-                      .filter((p) => p.type === 'canvas')
-                      .map((proj) => (
+              {(() => {
+                const canvasSaved = savedProjects.filter((p) => p.type === 'canvas');
+                if (canvasSaved.length === 0) return null;
+                return (
+                  <div className="mb-6">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="text-[13px] font-medium text-[#81786d] tabular-nums">
+                        Saved edits ({formatCount(canvasSaved.length)})
+                      </h4>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {canvasSaved.slice(0, visibleSavedCount).map((proj) => (
                         <div
                           key={proj.id}
                           className={`rounded-xl p-3 border flex items-center justify-between gap-2 ${
@@ -6061,19 +6167,19 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                                 commitDocumentChange(restored);
                                 setSelectedId(null);
                                 setTemplateDrawerOpen(false);
-                                showToast(`Reopened "${proj.title}"`);
+                                showToast(`Reopened "${displayTitle(proj.title)}"`);
                               }
                             }}
-                            className="flex-1 text-left cursor-pointer min-w-0"
+                            className="flex-1 text-start cursor-pointer min-w-0"
                           >
-                            <div className="text-xs font-bold truncate">{proj.title}</div>
-                            <div className="text-[10px] font-mono text-[#81786d]">{proj.aspectRatio}</div>
+                            <div className="text-xs font-bold truncate" title={displayTitle(proj.title)}>{displayTitle(proj.title)}</div>
+                            <div dir="ltr" className="text-[10px] font-mono text-[#81786d] inline-block">{proj.aspectRatio}</div>
                           </button>
                           <button
                             type="button"
-                            aria-label={`Delete saved ${proj.title}`}
+                            aria-label={`Delete saved ${displayTitle(proj.title)}`}
                             onClick={async () => {
-                              if (!window.confirm(`Delete saved edit "${proj.title}"?`)) return;
+                              if (!window.confirm(`Delete saved edit "${displayTitle(proj.title)}"?`)) return;
                               try {
                                 await deleteProjectLocally(proj.id);
                                 setSavedProjects(await loadAllProjectsLocally());
@@ -6081,25 +6187,50 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                                 showToast('Could not delete saved edit.');
                               }
                             }}
-                            className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer"
+                            className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer shrink-0"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       ))}
+                    </div>
+                    {canvasSaved.length > visibleSavedCount && (
+                      <div className="mt-3 flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => setVisibleSavedCount((c) => c + SAVED_EDITS_PAGE_SIZE)}
+                          className={`px-3.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                            isLight
+                              ? 'border-[#d4cdbf] hover:bg-[#f0ede7] text-[#24211b]'
+                              : 'border-[#39342d] hover:bg-[#211e19] text-[#E2D9C8]'
+                          }`}
+                        >
+                          Show {formatCount(Math.min(SAVED_EDITS_PAGE_SIZE, canvasSaved.length - visibleSavedCount))} more saved edits ({formatCount(canvasSaved.length - visibleSavedCount)} remaining)
+                        </button>
+                      </div>
+                    )}
                   </div>
-                </div>
-              )}
+                );
+              })()}
               {filteredTemplates.length > 0 ? (
+                <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filteredTemplates.map((tmpl) => {
+                  {filteredTemplates.slice(0, visibleTemplatesCount).map((tmpl) => {
                     const isPinterest = isPinterestTemplate(tmpl);
+                    const safeTitle = displayTitle(tmpl.title);
+                    const previewAspect = tmpl.canvasDoc
+                      ? `${tmpl.canvasDoc.canvasWidth} / ${tmpl.canvasDoc.canvasHeight}`
+                      : tmpl.layoutHint === 'square'
+                      ? '1 / 1'
+                      : tmpl.layoutHint === 'vertical'
+                      ? '2 / 3'
+                      : '16 / 10';
                     return (
                       <div
                         key={tmpl.id}
                         role="button"
                         tabIndex={0}
-                        aria-label={`Select template: ${tmpl.title}`}
+                        aria-label={`Select template: ${safeTitle}`}
                         onClick={() => handleApplyTemplate(tmpl)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
@@ -6115,19 +6246,24 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         }`}
                       >
                         {/* Real Visual Artwork Preview */}
-                        <div className="relative h-36 mb-3.5 rounded-lg overflow-hidden outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 select-none bg-black/10">
+                        <div className="relative h-36 mb-3.5 rounded-lg overflow-hidden outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 select-none bg-black/10 flex items-center justify-center p-2">
                           {/* Pinterest Pick Floating Badge */}
                           {isPinterest && (
-                            <div className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-md text-xs font-medium bg-black/80 text-[#E2D9C8] border border-[#E2D9C8]/30">
+                            <div className="absolute top-2.5 end-2.5 z-20 px-2 py-0.5 rounded-md text-xs font-medium bg-black/80 text-[#E2D9C8] border border-[#E2D9C8]/30">
                               Pinterest
                             </div>
                           )}
 
-                          <UnifiedCardThumbnail
-                            template={tmpl}
-                            isLight={isLight}
-                            className="w-full h-full"
-                          />
+                          <div
+                            style={{ aspectRatio: previewAspect, maxHeight: '100%', maxWidth: '100%' }}
+                            className="h-full max-w-full rounded overflow-hidden"
+                          >
+                            <UnifiedCardThumbnail
+                              template={tmpl}
+                              isLight={isLight}
+                              className="w-full h-full"
+                            />
+                          </div>
 
                           {/* Hover Overlay Button */}
                           <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center z-10">
@@ -6141,10 +6277,10 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                         </div>
 
                         {/* Bottom Metadata & Description */}
-                        <div className="flex flex-col gap-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <h5 className="text-xs sm:text-sm font-bold truncate">{tmpl.title}</h5>
-                            <span className="text-[10px] font-mono text-[#81786d] shrink-0">
+                        <div className="flex flex-col gap-1.5 min-w-0">
+                          <div className="flex items-center justify-between gap-2 min-w-0">
+                            <h5 className="text-xs sm:text-sm font-bold truncate min-w-0" title={safeTitle}>{safeTitle}</h5>
+                            <span dir="ltr" className="text-[10px] font-mono text-[#81786d] shrink-0">
                               {tmpl.canvasDoc
                                 ? `${tmpl.canvasDoc.canvasWidth}×${tmpl.canvasDoc.canvasHeight}`
                                 : tmpl.layoutHint === 'square'
@@ -6155,17 +6291,18 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                             </span>
                           </div>
 
-                          <p className="text-[11px] text-[#81786d] line-clamp-2 leading-relaxed">
+                          <p className="text-[11px] text-[#81786d] line-clamp-2 leading-relaxed [overflow-wrap:anywhere]">
                             {tmpl.description || `High-resolution ${tmpl.categoryLabel.toLowerCase()} with pre-configured editable layers.`}
                           </p>
 
                           {/* Tag chips */}
                           {tmpl.tags && tmpl.tags.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1 pt-1.5 border-t border-current/10">
+                            <div className="flex flex-wrap gap-1 mt-1 pt-1.5 border-t border-current/10 min-w-0">
                               {tmpl.tags.slice(0, 3).map((tag) => (
                                 <span
                                   key={tag}
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-mono ${
+                                  title={tag}
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-mono max-w-full truncate ${
                                     isLight ? 'bg-[#e3ddd3]/60 text-[#6b6257]' : 'bg-[#2b2721] text-[#a7a197]'
                                   }`}
                                 >
@@ -6179,6 +6316,22 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                     );
                   })}
                 </div>
+                {filteredTemplates.length > visibleTemplatesCount && (
+                  <div className="mt-5 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setVisibleTemplatesCount((c) => c + TEMPLATES_PAGE_SIZE)}
+                      className={`px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                        isLight
+                          ? 'border-[#d4cdbf] hover:bg-[#f0ede7] text-[#24211b]'
+                          : 'border-[#39342d] hover:bg-[#211e19] text-[#E2D9C8]'
+                      }`}
+                    >
+                      Show {formatCount(Math.min(TEMPLATES_PAGE_SIZE, filteredTemplates.length - visibleTemplatesCount))} more ({formatCount(filteredTemplates.length - visibleTemplatesCount)} remaining)
+                    </button>
+                  </div>
+                )}
+                </>
               ) : (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-3 ${
@@ -6186,21 +6339,27 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
                   }`}>
                     <Search className="w-6 h-6" />
                   </div>
-                  <h4 className="text-sm font-bold mb-1">No templates found</h4>
+                  <h4 className="text-sm font-bold mb-1">
+                    {activeTemplates.length === 0 ? 'No templates available' : 'No templates found'}
+                  </h4>
                   <p className="text-xs text-[#81786d] max-w-sm mb-4">
-                    We couldn't find any templates matching "{templateSearchQuery}". Try searching for "polaroid", "vinyl", or "matcha".
+                    {activeTemplates.length === 0
+                      ? 'Switch data mode or reset to browse curated starter cards.'
+                      : `We couldn't find any templates matching "${templateSearchQuery}". Try searching for "polaroid", "vinyl", or "matcha".`}
                   </p>
-                  <button
-                    onClick={() => {
-                      setTemplateSearchQuery('');
-                      setTemplateCategoryFilter('all');
-                    }}
-                    className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-                      isLight ? 'bg-[#24211b] text-white' : 'bg-[#E2D9C8] text-[#24211b]'
-                    }`}
-                  >
-                    Reset Search & Filters
-                  </button>
+                  {(templateSearchQuery || templateCategoryFilter !== 'all') && (
+                    <button
+                      onClick={() => {
+                        setTemplateSearchQuery('');
+                        setTemplateCategoryFilter('all');
+                      }}
+                      className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+                        isLight ? 'bg-[#24211b] text-white' : 'bg-[#E2D9C8] text-[#24211b]'
+                      }`}
+                    >
+                      Reset Search & Filters
+                    </button>
+                  )}
                 </div>
               )}
             </div>

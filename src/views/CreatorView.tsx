@@ -39,10 +39,13 @@ import {
   type StoredCustomFont,
 } from '../services/customFontManager';
 import { MyFontsModal } from '../components/MyFontsModal';
+import { FallbackImage } from '../components/FallbackImage';
+import { formatCount } from '../utils/textDisplay';
 import { pickColorWithEyedropper, extractPaletteFromImage } from '../utils/colorExtractor';
 import { validateAndSanitizeImageFile, dataUrlToBlob } from '../services/imageSecurity';
 import { animateSpringPop } from '../utils/motion';
 import { getCardGlowStyle, setCardGlowEnabled, useCardGlowEnabled } from '../utils/cardGlow';
+import { getCreatorSeedForBreakUi, getCustomFontsForBreakUi, useBreakUiMode } from '../dev/breakUiFixtures';
 
 export interface CreatorViewProps {
   initialTemplate?: CardTemplate;
@@ -280,6 +283,19 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
     loadAllFontsFromIndexedDB().then(setCustomFonts);
   }, [fontModalOpen]);
 
+  const breakUiMode = useBreakUiMode();
+  const demoSeedRef = useRef<{
+    quote: string;
+    author: string;
+    tag: string;
+    idName: string;
+    idRole: string;
+    idClearance: string;
+    avatar: string;
+    fontSize: number;
+  } | null>(null);
+  const prevBreakModeRef = useRef(breakUiMode);
+
   const handleUploadFont = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -343,6 +359,39 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
   const [idRole, setIdRole] = useState(() => getTemplateTextField(initialTemplate, ['role', 'position', 'focus area']) || templateQuoteLines[1] || (initialTemplate ? '' : 'Vision Architect'));
   const [idClearance, setIdClearance] = useState(() => getTemplateTextField(initialTemplate, ['clearance', 'access level', 'status']) || initialTemplate?.tag || templateQuoteLines[0] || (initialTemplate ? '' : 'ALL-ACCESS • TIER 01'));
   const [avatar, setAvatar] = useState<string>(() => getTemplateAvatar(initialTemplate));
+
+  useEffect(() => {
+    if (!import.meta.env || !import.meta.env.DEV) return;
+    if (!demoSeedRef.current) {
+      demoSeedRef.current = { quote, author, tag, idName, idRole, idClearance, avatar, fontSize };
+    }
+    if (breakUiMode === 'demo' && prevBreakModeRef.current === 'demo') return;
+    prevBreakModeRef.current = breakUiMode;
+    if (breakUiMode === 'demo') {
+      const demo = demoSeedRef.current;
+      setQuote(demo.quote);
+      setAuthor(demo.author);
+      setTag(demo.tag);
+      setIdName(demo.idName);
+      setIdRole(demo.idRole);
+      setIdClearance(demo.idClearance);
+      setAvatar(demo.avatar);
+      setFontSize(demo.fontSize);
+      loadAllFontsFromIndexedDB().then(setCustomFonts);
+      return;
+    }
+    const seed = getCreatorSeedForBreakUi(breakUiMode);
+    if (!seed) return;
+    setQuote(seed.quote);
+    setAuthor(seed.author);
+    setTag(seed.tag);
+    setIdName(seed.idName);
+    setIdRole(seed.idRole);
+    setIdClearance(seed.idClearance);
+    setAvatar(seed.avatar);
+    setFontSize(seed.fontSize);
+    setCustomFonts(getCustomFontsForBreakUi(breakUiMode));
+  }, [breakUiMode]);
 
   // Canvas refs and export/preview state
   const cardRef = useRef<HTMLDivElement>(null);
@@ -608,15 +657,15 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* WORKSPACE TOOLBAR                                                   */}
       {/* ─────────────────────────────────────────────────────────────────── */}
-      <header className="h-13 sm:h-14 border-b border-[var(--app-border-subtle)] bg-[var(--app-surface)] px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-20">
+      <header className="min-h-13 sm:min-h-14 h-auto flex-wrap gap-y-1.5 py-1.5 border-b border-[var(--app-border-subtle)] bg-[var(--app-surface)] px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-20">
         {/* Left: Back to Gallery + Quick Studio switch + Mode Switcher */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-wrap">
           <a
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] transition-colors cursor-pointer py-1"
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] transition-colors cursor-pointer py-1 shrink-0"
             title="Return to Gallery"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
             <span className="hidden sm:inline font-medium">Gallery</span>
           </a>
 
@@ -632,6 +681,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
           <div className="flex p-0.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] text-xs">
             <button
               onClick={() => handleModeChange('quote')}
+              aria-pressed={mode === 'quote'}
               className={`px-2.5 sm:px-3 py-1 rounded-md font-medium transition-colors cursor-pointer text-xs ${
                 mode === 'quote'
                   ? 'bg-[var(--app-accent)] text-[var(--app-accent-ink)] font-semibold shadow-xs'
@@ -642,6 +692,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
             </button>
             <button
               onClick={() => handleModeChange('id')}
+              aria-pressed={mode === 'id'}
               className={`px-2.5 sm:px-3 py-1 rounded-md font-medium transition-colors cursor-pointer text-xs ${
                 mode === 'id'
                   ? 'bg-[var(--app-accent)] text-[var(--app-accent-ink)] font-semibold shadow-xs'
@@ -654,10 +705,10 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
         </div>
 
         {/* Right: Format, 3D Preview, Copy, Theme, Export */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap max-w-full shrink-0">
           {/* Format Selector: Desktop pill list */}
-          <div className="hidden lg:flex items-center border border-[var(--app-border-subtle)] bg-[var(--app-bg)] rounded-lg p-0.5 text-xs">
-            <span className="pl-2 pr-1 text-[11px] text-[var(--app-text-secondary)] flex items-center gap-1">
+          <div dir="ltr" className="hidden lg:flex items-center border border-[var(--app-border-subtle)] bg-[var(--app-bg)] rounded-lg p-0.5 text-xs">
+            <span className="ps-2 pe-1 text-[11px] text-[var(--app-text-secondary)] flex items-center gap-1">
               <Crop className="w-3 h-3" />
               <span>Ratio:</span>
             </span>
@@ -665,6 +716,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
               <button
                 key={r}
                 onClick={() => setAspectRatio(r)}
+                aria-pressed={aspectRatio === r}
                 className={`px-2 py-1 rounded-md font-mono text-[11px] transition-colors cursor-pointer ${
                   aspectRatio === r
                     ? 'bg-[var(--app-accent)] text-[var(--app-accent-ink)] font-semibold shadow-xs'
@@ -682,13 +734,15 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
               onClick={() => setAspectMenuOpen(!aspectMenuOpen)}
               className="h-8 px-2 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] text-xs font-mono flex items-center gap-1 cursor-pointer text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]"
               title="Change Aspect Ratio"
+              aria-label="Change Aspect Ratio"
+              aria-expanded={aspectMenuOpen}
             >
-              <Crop className="w-3.5 h-3.5" />
-              <span>{aspectRatio}</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
+              <Crop className="w-3.5 h-3.5" aria-hidden="true" />
+              <span dir="ltr">{aspectRatio}</span>
+              <ChevronDown className="w-3 h-3 opacity-60" aria-hidden="true" />
             </button>
             {aspectMenuOpen && (
-              <div className="animate-lg-menu-in absolute right-0 top-full mt-1.5 z-50 w-32 rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] p-1.5 shadow-xl flex flex-col gap-0.5">
+              <div className="animate-lg-menu-in absolute end-0 top-full mt-1.5 z-50 w-32 rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] p-1.5 shadow-xl flex flex-col gap-0.5">
                 {(['8:5', '16:9', '4:5', '1:1', '2:3', '9:16'] as AspectRatioOption[]).map((r) => (
                   <button
                     key={r}
@@ -696,14 +750,14 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                       setAspectRatio(r);
                       setAspectMenuOpen(false);
                     }}
-                    className={`px-2.5 py-1.5 text-xs rounded-lg font-mono text-left flex items-center justify-between cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1.5 text-xs rounded-lg font-mono text-start flex items-center justify-between cursor-pointer transition-colors ${
                       aspectRatio === r
                         ? 'bg-[var(--app-accent)] text-[var(--app-accent-ink)] font-semibold'
                         : 'text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-secondary)] hover:text-[var(--app-text-primary)]'
                     }`}
                   >
-                    <span>{r}</span>
-                    {aspectRatio === r && <Check className="w-3 h-3" />}
+                    <span dir="ltr">{r}</span>
+                    {aspectRatio === r && <Check className="w-3 h-3" aria-hidden="true" />}
                   </button>
                 ))}
               </div>
@@ -730,6 +784,8 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
           {/* 3D Preview Control */}
           <button
             onClick={() => setIs3DMode(!is3DMode)}
+            aria-pressed={is3DMode}
+            aria-label="Toggle 3D Physical Preview"
             className={`h-8 px-2 sm:px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
               is3DMode
                 ? 'bg-[var(--app-accent)] border-[var(--app-accent)] text-[var(--app-accent-ink)] font-semibold'
@@ -737,7 +793,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
             }`}
             title="Toggle 3D Physical Preview"
           >
-            <Box className="w-3.5 h-3.5" />
+            <Box className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">3D</span>
           </button>
 
@@ -746,8 +802,9 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
             onClick={handleCopy}
             className="hidden sm:flex h-8 px-2 sm:px-2.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] hover:bg-[var(--app-surface-secondary)] text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] text-xs font-medium items-center gap-1.5 transition-colors cursor-pointer"
             title="Copy Text to Clipboard"
+            aria-label="Copy Text to Clipboard"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-[var(--app-accent)]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[var(--app-accent)]" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
             <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
           </button>
 
@@ -757,8 +814,9 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
               onClick={onToggleTheme}
               className="hidden sm:flex h-8 w-8 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] hover:bg-[var(--app-surface-secondary)] text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] items-center justify-center transition-colors cursor-pointer"
               title="Toggle theme"
+              aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
             >
-              {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+              {isLight ? <Moon className="w-3.5 h-3.5" aria-hidden="true" /> : <Sun className="w-3.5 h-3.5" aria-hidden="true" />}
             </button>
           )}
 
@@ -813,6 +871,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
               >
               <div
                 ref={cardRef}
+                dir="ltr"
                 style={{
                   backgroundColor: currentPalette.bg,
                   color: currentPalette.ink,
@@ -826,16 +885,17 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                   <>
                     {/* Header Tag Bar */}
                     <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-current/15 text-[10px] font-mono tracking-wider opacity-75 relative z-10 shrink-0">
-                      <span className="font-semibold tracking-wider uppercase truncate max-w-[70%]">{tag}</span>
+                      <span dir="auto" title={tag} className="font-semibold tracking-wider uppercase truncate max-w-[70%]">{tag}</span>
                       <span className="px-1.5 py-0.5 rounded border border-current/25 font-mono text-[9px] font-bold shrink-0">
                         {currentPalette.badge}
                       </span>
                     </div>
 
                     {/* Central Quote Body */}
-                    <div className="my-auto py-3 sm:py-4 relative z-10 overflow-hidden">
+                    <div className="my-auto py-3 sm:py-4 relative z-10 min-h-0 overflow-y-auto [overflow-wrap:anywhere]">
                       <p
-                        className={`leading-relaxed tracking-tight ${
+                        dir="auto"
+                        className={`leading-relaxed tracking-tight [overflow-wrap:anywhere] ${
                           fontFamily === 'editorial'
                             ? 'font-editorial'
                             : fontFamily === 'mono'
@@ -867,7 +927,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                         {author.trim() && (
                           <>
                             <span className="opacity-50 text-xs shrink-0">—</span>
-                            <span className="text-[11px] sm:text-xs font-semibold opacity-90 leading-tight break-words">{author}</span>
+                            <span dir="auto" className="text-[11px] sm:text-xs font-semibold opacity-90 leading-tight min-w-0 [overflow-wrap:anywhere] break-words">{author}</span>
                           </>
                         )}
                       </div>
@@ -890,30 +950,29 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     </div>
 
                     {/* ID Pass Body */}
-                    <div className="my-auto py-3 flex items-center gap-3 sm:gap-4 relative z-10">
+                    <div className="my-auto py-3 flex items-center gap-3 sm:gap-4 relative z-10 min-w-0">
                       <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-lg overflow-hidden border border-current/30 shadow-md shrink-0 bg-black/10">
-                        <img
+                        <FallbackImage
                           src={avatar}
                           alt="ID Portrait"
+                          fallbackLabel={idName || 'ID'}
+                          fallbackClassName="bg-black/20 text-current text-lg sm:text-xl"
                           className="w-full h-full object-cover"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                          }}
                         />
                       </div>
 
-                      <div className="flex-1 flex flex-col gap-1 sm:gap-1.5 font-mono text-xs overflow-hidden">
-                        <div>
+                      <div className="flex-1 min-w-0 flex flex-col gap-1 sm:gap-1.5 font-mono text-xs overflow-hidden">
+                        <div className="min-w-0">
                           <span className="text-[8px] uppercase tracking-wider opacity-60 block">NAME</span>
-                          <span className="font-bold text-xs sm:text-sm block leading-tight break-words">{idName}</span>
+                          <span dir="auto" className="font-bold text-xs sm:text-sm block leading-tight [overflow-wrap:anywhere]">{idName}</span>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <span className="text-[8px] uppercase tracking-wider opacity-60 block">ROLE</span>
-                          <span className="text-[11px] sm:text-xs opacity-90 block break-words">{idRole}</span>
+                          <span dir="auto" className="text-[11px] sm:text-xs opacity-90 block [overflow-wrap:anywhere]">{idRole}</span>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <span className="text-[8px] uppercase tracking-wider opacity-60 block">STATUS</span>
-                          <span className="text-[9px] sm:text-[10px] font-semibold opacity-80 block tracking-wide break-words">
+                          <span dir="auto" className="text-[9px] sm:text-[10px] font-semibold opacity-80 block tracking-wide [overflow-wrap:anywhere]">
                             {idClearance}
                           </span>
                         </div>
@@ -922,7 +981,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
 
                     {/* ID Pass Barcode Footer */}
                     <div className="pt-2 border-t border-current/15 flex items-center justify-between text-[9px] font-mono opacity-75 relative z-10 shrink-0">
-                      <span className="tracking-tight font-bold">||||| | |||| ||| |||||||</span>
+                      <span dir="ltr" className="tracking-tight font-bold">||||| | |||| ||| |||||||</span>
                       <span className="uppercase font-bold tracking-widest text-[8px]">VERIFIED PASS</span>
                     </div>
                   </>
@@ -934,7 +993,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
         </main>
 
         {/* Controls Panel (Order-2 on mobile, Order-1 on desktop) */}
-        <aside className="order-2 md:order-1 flex-1 md:flex-none md:w-80 lg:w-88 border-r-0 md:border-r border-[var(--app-border-subtle)] bg-[var(--app-surface)] flex flex-col overflow-hidden">
+        <aside className="order-2 md:order-1 flex-1 md:flex-none md:w-80 lg:w-88 border-e-0 md:border-e border-[var(--app-border-subtle)] bg-[var(--app-surface)] flex flex-col overflow-hidden">
           {/* Mobile segment tabs for phone view */}
           <div className="md:hidden flex items-center border-b border-[var(--app-border-subtle)] bg-[var(--app-surface)] shrink-0 px-2 py-1.5 gap-1">
             <button
@@ -1156,7 +1215,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     <input
                       id="creator-header-tag"
                       type="text"
-                      maxLength={200}
+                      maxLength={500}
                       value={tag}
                       onChange={(e) => setTag(e.target.value)}
                       className="w-full text-xs px-2.5 py-2 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] text-[var(--app-text-primary)] focus:outline-none focus:border-[var(--app-accent)] transition-colors"
@@ -1221,7 +1280,10 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     </label>
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={() => setAvatar(ASSET_AVATARS.grungeDan)}
+                        aria-label="Select Dan portrait"
+                        aria-pressed={avatar === ASSET_AVATARS.grungeDan}
                         className={`w-9 h-11 rounded border overflow-hidden cursor-pointer transition-[border-color,opacity] ${
                           avatar === ASSET_AVATARS.grungeDan
                             ? 'ring-2 ring-[var(--app-accent)] border-transparent'
@@ -1231,7 +1293,10 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                         <img src={ASSET_AVATARS.grungeDan} alt="Dan" className="w-full h-full object-cover grayscale" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => setAvatar(ASSET_AVATARS.jenniePretty)}
+                        aria-label="Select Jennie portrait"
+                        aria-pressed={avatar === ASSET_AVATARS.jenniePretty}
                         className={`w-9 h-11 rounded border overflow-hidden cursor-pointer transition-[border-color,opacity] ${
                           avatar === ASSET_AVATARS.jenniePretty
                             ? 'ring-2 ring-[var(--app-accent)] border-transparent'
@@ -1241,11 +1306,12 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                         <img src={ASSET_AVATARS.jenniePretty} alt="Jennie" className="w-full h-full object-cover" />
                       </button>
                       <label className="h-11 px-2.5 rounded border border-dashed border-[var(--app-border-subtle)] hover:border-[var(--app-accent)] bg-[var(--app-bg)] text-xs text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] flex items-center justify-center gap-1 cursor-pointer transition-colors">
-                        <Upload className="w-3 h-3" />
+                        <Upload className="w-3 h-3" aria-hidden="true" />
                         <span>Upload</span>
                         <input
                           type="file"
                           accept="image/*"
+                          aria-label="Upload custom ID portrait"
                           onChange={handleAvatarUpload}
                           className="hidden"
                         />
@@ -1281,6 +1347,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     ref={fontFileInputRef}
                     type="file"
                     accept=".woff2,.woff,.ttf,.otf"
+                    aria-label="Upload custom font file"
                     onChange={handleUploadFont}
                     className="hidden"
                   />
@@ -1324,8 +1391,8 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
               {/* Custom Uploaded Fonts */}
               {customFonts.length > 0 && (
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-medium text-[var(--app-text-muted)]">
-                    My uploaded fonts ({customFonts.length})
+                  <span className="text-xs font-medium text-[var(--app-text-muted)] tabular-nums">
+                    My uploaded fonts ({formatCount(customFonts.length)})
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {customFonts.map((font) => (
@@ -1389,6 +1456,8 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setTextAlign('left')}
+                  aria-label="Left Align"
+                  aria-pressed={textAlign === 'left'}
                   className={`flex-1 py-1.5 rounded-lg border flex items-center justify-center cursor-pointer transition-colors ${
                     textAlign === 'left'
                       ? 'bg-[var(--app-accent)] border-[var(--app-accent)] text-[var(--app-accent-ink)]'
@@ -1396,10 +1465,12 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                   }`}
                   title="Left Align"
                 >
-                  <AlignLeft className="w-3.5 h-3.5" />
+                  <AlignLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
                 <button
                   onClick={() => setTextAlign('center')}
+                  aria-label="Center Align"
+                  aria-pressed={textAlign === 'center'}
                   className={`flex-1 py-1.5 rounded-lg border flex items-center justify-center cursor-pointer transition-colors ${
                     textAlign === 'center'
                       ? 'bg-[var(--app-accent)] border-[var(--app-accent)] text-[var(--app-accent-ink)]'
@@ -1407,10 +1478,12 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                   }`}
                   title="Center Align"
                 >
-                  <AlignCenter className="w-3.5 h-3.5" />
+                  <AlignCenter className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
                 <button
                   onClick={() => setTextAlign('right')}
+                  aria-label="Right Align"
+                  aria-pressed={textAlign === 'right'}
                   className={`flex-1 py-1.5 rounded-lg border flex items-center justify-center cursor-pointer transition-colors ${
                     textAlign === 'right'
                       ? 'bg-[var(--app-accent)] border-[var(--app-accent)] text-[var(--app-accent-ink)]'
@@ -1418,7 +1491,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                   }`}
                   title="Right Align"
                 >
-                  <AlignRight className="w-3.5 h-3.5" />
+                  <AlignRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               </div>
             </div>

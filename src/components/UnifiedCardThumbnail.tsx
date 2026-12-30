@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import type { CanvasDocument, CanvasObject, ImageCanvasObject, ShapeCanvasObject, CardTemplate } from '../types/card';
 import { templateToCanvasDoc, resolveCanvasFontFamily } from '../utils/canvasBuilder';
 import { generateBarcodeSvg, generateQrCodeSvg } from '../utils/qrBarcodeGenerator';
+import { FallbackImage } from './FallbackImage';
 
 interface UnifiedCardThumbnailProps {
   template: CardTemplate;
@@ -131,15 +132,13 @@ const renderObject = (object: CanvasObject, doc: CanvasDocument) => {
     const posY = 50 + (object.panY || 0);
     return (
       <div key={object.id} style={{ ...frame, borderRadius: `${((Number.isFinite(object.borderRadius) ? object.borderRadius : 0) / safeW) * 100}cqw`, overflow: 'hidden', ...imageClip(object) }}>
-        <img
+        <FallbackImage
           src={imgSrc}
           alt=""
+          fallbackLabel={object.name}
           loading="lazy"
           decoding="async"
           draggable={false}
-          onError={(e) => {
-            e.currentTarget.style.visibility = 'hidden';
-          }}
           style={{
             width: '100%',
             height: '100%',
@@ -167,6 +166,7 @@ const UnifiedCardThumbnailInner: React.FC<UnifiedCardThumbnailProps> = ({ templa
 
   return (
     <div
+      dir="ltr"
       onClick={onClick}
       aria-hidden="true"
       className={`relative block w-full overflow-hidden ${className}`}

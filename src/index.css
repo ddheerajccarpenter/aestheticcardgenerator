@@ -139,7 +139,7 @@
 @font-face {
   font-family: 'Starborn';
   src: url('/fonts/Starborn.ttf') format('truetype');
-  font-weight: normal;
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0020-005F, U+0061-007A, U+007C, U+007E, U+00A0, U+00A2-00A3, U+2018-2019, U+201C-201D, U+2026, U+20AC, U+2122;
@@ -148,7 +148,7 @@
 @layer base {
   :root {
     /* Global Typography System */
-    --font-heading: 'Starborn', 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-heading: 'Starborn', 'Murecho', 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-subheading: 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-brand: 'Starborn', 'Comfortaa', sans-serif;
     --font-body: 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -372,10 +372,11 @@
     font-weight: 600 !important;
   }
 
-  /* Page headings: Starborn */
+  /* Page headings: Starborn + uppercase bold geometric fallback for extended Latin diacritics */
   h1, h2, .heading-main, .hero-title, .page-title {
     font-family: var(--font-heading) !important;
-    font-weight: 400 !important;
+    font-weight: 800 !important;
+    text-transform: uppercase;
     letter-spacing: 0.02em;
     line-height: 1.2;
   }

@@ -3,6 +3,7 @@ import type { CardTemplate } from '../types/card';
 import { SquareDuotoneIcon } from './SquareDuotoneIcon';
 import { UnifiedCardThumbnail } from './UnifiedCardThumbnail';
 import { getCardGlowStyle } from '../utils/cardGlow';
+import { displayTitle, formatCount } from '../utils/textDisplay';
 
 interface TemplateComparisonModalProps {
   isOpen: boolean;
@@ -53,7 +54,7 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
             <SquareDuotoneIcon name="compare" size="md" />
             <div>
               <h2 id="compare-modal-title" className="text-lg md:text-xl font-semibold tracking-tight font-heading">
-                Compare ({templates.length})
+                Compare ({formatCount(templates.length)})
               </h2>
             </div>
           </div>
@@ -72,6 +73,7 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
           <input
             type="text"
             aria-label="Test header tag"
+            maxLength={500}
             value={testTag}
             onChange={(e) => setTestTag(e.target.value)}
             placeholder="Tag"
@@ -80,6 +82,7 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
           <input
             type="text"
             aria-label="Test quote"
+            maxLength={5000}
             value={testQuote}
             onChange={(e) => setTestQuote(e.target.value)}
             placeholder="Quote"
@@ -88,6 +91,7 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
           <input
             type="text"
             aria-label="Test author"
+            maxLength={500}
             value={testAuthor}
             onChange={(e) => setTestAuthor(e.target.value)}
             placeholder="Author"
@@ -122,9 +126,9 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
                   </div>
                 </div>
 
-                <div className="p-4 flex flex-col gap-2.5 text-[13px]">
-                  <div className="flex items-center justify-between border-b pb-1.5 border-current/10">
-                    <strong className="font-semibold truncate">{tmpl.title}</strong>
+                <div className="p-4 flex flex-1 flex-col gap-2.5 text-[13px] min-w-0">
+                  <div className="flex items-center justify-between gap-2 border-b pb-1.5 border-current/10 min-w-0">
+                    <strong title={displayTitle(tmpl.title)} className="font-semibold truncate min-w-0">{displayTitle(tmpl.title)}</strong>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span
                         style={{ backgroundColor: tmpl.theme?.bg || '#191715' }}
@@ -138,9 +142,9 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
                       />
                     </div>
                   </div>
-                  <div className="flex items-center justify-between text-[13px] text-[var(--app-text-muted)]">
-                    <span>{tmpl.categoryLabel}</span>
-                    <span className="font-mono">
+                  <div className="flex items-center justify-between gap-2 text-[13px] text-[var(--app-text-muted)] min-w-0">
+                    <span className="truncate min-w-0">{tmpl.categoryLabel}</span>
+                    <span className="font-mono shrink-0">
                       {tmpl.canvasDoc?.objects.length ? 'Fixed layout' : tmpl.surfaceFinish || 'Cotton'}
                     </span>
                   </div>
@@ -150,7 +154,7 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
                       onClose();
                       onOpenTemplate(tmpl);
                     }}
-                    className="mt-1 w-full min-h-[44px] py-2.5 rounded-xl font-medium text-[13px] transition-colors cursor-pointer flex items-center justify-center gap-2 btn-editorial-primary btn-sheen interactive-tactile"
+                    className="mt-auto w-full min-h-[44px] py-2.5 rounded-xl font-medium text-[13px] transition-colors cursor-pointer flex items-center justify-center gap-2 btn-editorial-primary btn-sheen interactive-tactile"
                   >
                     <span>Open card</span>
                   </button>

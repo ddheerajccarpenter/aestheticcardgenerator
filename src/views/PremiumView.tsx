@@ -9,6 +9,7 @@ import { PRODUCTION_DOMAIN, updatePageSEO } from '../utils/seo';
 import { AdSlot } from '../components/AdSlot';
 import type { CardTemplate } from '../types/card';
 import { getCardGlowStyle } from '../utils/cardGlow';
+import { getTemplatesForBreakUi, useBreakUiMode } from '../dev/breakUiFixtures';
 import {
   EDITORIAL_EASE,
   handleTiltPointerLeave,
@@ -53,6 +54,11 @@ const matchesSignatureFilter = (tmpl: CardTemplate, filter: SignatureFilter): bo
 export const PremiumView: React.FC<PremiumViewProps> = ({
   theme = 'dark',
 }) => {
+  const breakUiMode = useBreakUiMode();
+  const activeSignatureTemplates = useMemo(
+    () => (import.meta.env && import.meta.env.DEV ? getTemplatesForBreakUi(PREMIUM_SIGNATURE_TEMPLATES, breakUiMode) : PREMIUM_SIGNATURE_TEMPLATES),
+    [breakUiMode]
+  );
   const [activeFilter, setActiveFilter] = useState<SignatureFilter>('all');
   const headerRef = useRef<HTMLElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -92,8 +98,8 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
   }, []);
 
   const visibleTemplates = useMemo(
-    () => PREMIUM_SIGNATURE_TEMPLATES.filter((t) => matchesSignatureFilter(t, activeFilter)),
-    [activeFilter]
+    () => activeSignatureTemplates.filter((t) => matchesSignatureFilter(t, activeFilter)),
+    [activeSignatureTemplates, activeFilter]
   );
 
   useEffect(() => {
@@ -130,7 +136,7 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
           </span>
         </h1>
         <p className="mt-2 text-sm tabular-nums text-[var(--app-text-secondary)]">
-          {PREMIUM_SIGNATURE_TEMPLATES.length} layered editions, free to edit and export with no watermark
+          {activeSignatureTemplates.length} layered editions, free to edit and export with no watermark
         </p>
       </header>
 

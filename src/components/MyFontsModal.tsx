@@ -8,6 +8,8 @@ import {
   removeCustomFont,
   type StoredCustomFont,
 } from '../services/customFontManager';
+import { getCustomFontsForBreakUi, useBreakUiMode } from '../dev/breakUiFixtures';
+import { formatCount, pluralize } from '../utils/textDisplay';
 
 export interface MyFontsModalProps {
   isOpen: boolean;
@@ -32,9 +34,15 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(50);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const breakUiMode = useBreakUiMode();
 
   const refreshFonts = async () => {
+    if (import.meta.env && import.meta.env.DEV && breakUiMode !== 'demo') {
+      setFonts(getCustomFontsForBreakUi(breakUiMode));
+      return;
+    }
     try {
       const list = await loadAllFontsFromIndexedDB();
       setFonts(list);
@@ -45,6 +53,7 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    setVisibleCount(50);
     refreshFonts();
     setErrorMessage(null);
     setStatusMessage(null);
@@ -53,7 +62,7 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, breakUiMode]);
 
   if (!isOpen) return null;
 
@@ -98,43 +107,44 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
     const clean = f.familyName.replace('Custom_', '').replace(/_/g, ' ').toLowerCase();
     return clean.includes(q) || f.fileName.toLowerCase().includes(q);
   });
+  const visibleFonts = filteredFonts.slice(0, visibleCount);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="my-fonts-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 animate-fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`animate-lg-dialog-in w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border shadow-lg overflow-hidden transition-colors ${
+        className={`animate-lg-dialog-in w-full max-w-2xl max-h-[88vh] min-w-0 flex flex-col rounded-2xl border shadow-lg overflow-hidden transition-colors ${
           isLight
             ? 'bg-[#FAF5EB] border-[#C9BEAF] text-[#292620]'
             : 'bg-[#24211E] border-[#48413A] text-[#EFE6D8]'
         }`}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-current/15">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[var(--app-accent)]/15 text-[var(--app-accent)] flex items-center justify-center">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-3 sm:py-4 border-b border-current/15">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-8 h-8 shrink-0 rounded-lg bg-[var(--app-accent)]/15 text-[var(--app-accent)] flex items-center justify-center">
               <Type className="w-4 h-4" />
             </div>
-            <div>
-              <h2 id="my-fonts-modal-title" className="text-base font-semibold tracking-tight">My Fonts Library</h2>
-              <p className="text-[13px] font-mono tabular-nums opacity-70">
-                {fonts.length} custom {fonts.length === 1 ? 'font' : 'fonts'} installed in this browser
+            <div className="min-w-0">
+              <h2 id="my-fonts-modal-title" className="text-base font-semibold tracking-tight truncate">My Fonts Library</h2>
+              <p className="text-[12px] sm:text-[13px] font-mono tabular-nums opacity-70 truncate">
+                {pluralize(fonts.length, 'custom font')} installed in this browser
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ms-auto">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="min-h-[44px] px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[var(--app-accent)] text-[var(--app-accent-ink)] flex items-center gap-1.5 cursor-pointer hover:opacity-90 active:scale-95 transition-transform"
+              className="min-h-[44px] px-3 sm:px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-[var(--app-accent)] text-[var(--app-accent-ink)] flex items-center gap-1.5 cursor-pointer hover:opacity-90 active:scale-95 transition-transform shrink-0"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>{isUploading ? 'Validating...' : 'Upload font'}</span>
@@ -149,7 +159,7 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg opacity-70 hover:opacity-100 hover:bg-current/10 cursor-pointer transition-colors"
+              className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-lg opacity-70 hover:opacity-100 hover:bg-current/10 cursor-pointer transition-colors"
               aria-label="Close fonts library"
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -172,26 +182,28 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
         )}
 
         {/* Controls Toolbar */}
-        <div className="px-5 py-3 border-b border-current/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none" aria-hidden="true" />
+        <div className="px-3 sm:px-5 py-3 border-b border-current/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 min-w-0">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
+              maxLength={200}
               aria-label="Search uploaded fonts"
               placeholder="Search uploaded fonts…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs bg-current/5 border border-current/15 focus:outline-none focus:border-[var(--app-accent)]"
+              className="w-full ps-8 pe-3 py-1.5 rounded-lg text-xs bg-current/5 border border-current/15 focus:outline-none focus:border-[var(--app-accent)]"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <input
               type="text"
+              maxLength={500}
               aria-label="Font preview sample text"
               value={sampleText}
               onChange={(e) => setSampleText(e.target.value)}
               placeholder="Type preview text…"
-              className="w-full sm:w-56 px-3 py-1.5 rounded-lg text-xs bg-current/5 border border-current/15 focus:outline-none focus:border-[var(--app-accent)]"
+              className="w-full min-w-0 sm:w-56 px-3 py-1.5 rounded-lg text-xs bg-current/5 border border-current/15 focus:outline-none focus:border-[var(--app-accent)]"
             />
             <div className="hidden sm:flex items-center gap-1.5 text-xs font-mono tabular-nums opacity-70">
               <span>{previewSize}px</span>
@@ -230,69 +242,80 @@ export const MyFontsModal: React.FC<MyFontsModalProps> = ({
               No custom fonts match &quot;{searchQuery}&quot;
             </div>
           ) : (
-            filteredFonts.map((font) => {
-              const displayName = font.familyName.replace('Custom_', '').replace(/_/g, ' ');
-              const isSelected = selectedFontFamily === font.familyName;
-              const ext = font.fileName.split('.').pop()?.toUpperCase() || 'FONT';
+            <>
+              {visibleFonts.map((font) => {
+                const displayName = font.familyName.replace('Custom_', '').replace(/_/g, ' ');
+                const isSelected = selectedFontFamily === font.familyName;
+                const ext = font.fileName.split('.').pop()?.toUpperCase() || 'FONT';
 
-              return (
-                <div
-                  key={font.id}
-                  className={`p-3.5 rounded-xl border transition-colors flex flex-col gap-2 ${
-                    isSelected
-                      ? 'border-[var(--app-accent)] bg-[var(--app-accent)]/8'
-                      : 'border-current/15 hover:border-current/30 bg-current/[0.02]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 truncate">
-                      <span className="font-semibold text-[13px] tracking-tight truncate">{displayName}</span>
-                      <span className="px-1.5 py-0.5 rounded text-xs font-mono font-medium bg-current/10 border border-current/15">
-                        {ext}
-                      </span>
-                      <span className="text-xs font-mono opacity-50 truncate hidden sm:inline">
-                        {font.fileName}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {onSelectFont && (
+                return (
+                  <div
+                    key={font.id}
+                    className={`p-3 sm:p-3.5 rounded-xl border transition-colors flex flex-col gap-2 min-w-0 ${
+                      isSelected
+                        ? 'border-[var(--app-accent)] bg-[var(--app-accent)]/8'
+                        : 'border-current/15 hover:border-current/30 bg-current/[0.02]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span title={displayName} className="font-semibold text-[13px] tracking-tight truncate min-w-0">{displayName}</span>
+                        <span className="px-1.5 py-0.5 rounded text-xs font-mono font-medium bg-current/10 border border-current/15 shrink-0">
+                          {ext}
+                        </span>
+                        <span className="text-xs font-mono opacity-50 truncate hidden sm:inline min-w-0">
+                          {font.fileName}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {onSelectFont && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSelectFont(font.familyName);
+                              onClose();
+                            }}
+                            className={`min-h-[36px] px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-[var(--app-accent)] text-[var(--app-accent-ink)]'
+                                : 'bg-current/10 hover:bg-current/20 text-current'
+                            }`}
+                          >
+                            {isSelected ? 'Active' : 'Apply'}
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => {
-                            onSelectFont(font.familyName);
-                            onClose();
-                          }}
-                          className={`min-h-[36px] px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                            isSelected
-                              ? 'bg-[var(--app-accent)] text-[var(--app-accent-ink)]'
-                              : 'bg-current/10 hover:bg-current/20 text-current'
-                          }`}
+                          onClick={() => handleDelete(font)}
+                          aria-label={`Delete ${displayName}`}
+                          className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-md text-red-500/70 hover:text-red-500 hover:bg-red-500/10 cursor-pointer transition-colors"
+                          title="Delete font"
                         >
-                          {isSelected ? 'Active' : 'Apply'}
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(font)}
-                        aria-label={`Delete ${displayName}`}
-                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-md text-red-500/70 hover:text-red-500 hover:bg-red-500/10 cursor-pointer transition-colors"
-                        title="Delete font"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
+                      </div>
+                    </div>
+
+                    {/* Rendered Live Preview in Custom Font */}
+                    <div
+                      style={{ fontFamily: font.familyName, fontSize: `${previewSize}px` }}
+                      className="py-2 px-3 rounded-lg bg-current/5 border border-current/10 [overflow-wrap:anywhere] leading-snug"
+                    >
+                      {sampleText || displayName}
                     </div>
                   </div>
-
-                  {/* Rendered Live Preview in Custom Font */}
-                  <div
-                    style={{ fontFamily: font.familyName, fontSize: `${previewSize}px` }}
-                    className="py-2 px-3 rounded-lg bg-current/5 border border-current/10 break-words leading-snug"
-                  >
-                    {sampleText || displayName}
-                  </div>
-                </div>
-              );
-            })
+                );
+              })}
+              {filteredFonts.length > visibleCount && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((n) => n + 50)}
+                  className="min-h-[44px] w-full rounded-xl border border-current/20 py-2 text-xs font-semibold hover:bg-current/10 cursor-pointer shrink-0"
+                >
+                  Show 50 more ({formatCount(filteredFonts.length - visibleCount)} remaining)
+                </button>
+              )}
+            </>
           )}
         </div>
 

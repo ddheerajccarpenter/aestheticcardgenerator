@@ -8,6 +8,7 @@ import { UnifiedCardThumbnail } from '../components/UnifiedCardThumbnail';
 import { getTemplateAspectRatio } from '../utils/templateAspectRatio';
 import { ArrowRight, ChevronRight, Layers, PenTool } from '../components/icons/faIcons';
 import { getCardGlowStyle } from '../utils/cardGlow';
+import { getTemplatesForBreakUi, useBreakUiMode } from '../dev/breakUiFixtures';
 import {
   handleTiltPointerLeave,
   handleTiltPointerMove,
@@ -27,13 +28,15 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
   category,
   theme = 'dark',
 }) => {
+  const breakUiMode = useBreakUiMode();
   const headerRef = useRef<HTMLElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
 
   const matchingTemplates = PRESET_TEMPLATES.filter((t) =>
     category.matchedTemplateIds.includes(t.id)
   );
-  const displayTemplates = matchingTemplates.length > 0 ? matchingTemplates : PRESET_TEMPLATES.slice(0, 3);
+  const baseDisplay = matchingTemplates.length > 0 ? matchingTemplates : PRESET_TEMPLATES.slice(0, 3);
+  const displayTemplates = import.meta.env && import.meta.env.DEV ? getTemplatesForBreakUi(baseDisplay, breakUiMode) : baseDisplay;
 
   useEffect(() => {
     updatePageSEO({

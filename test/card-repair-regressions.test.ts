@@ -248,7 +248,7 @@ test('responsive sitewide UI prevents tablet/mobile header overflow and closes h
 
   const editor = fs.readFileSync(path.join(SRC_DIR, 'views', 'CanvasEditorView.tsx'), 'utf8');
   assert.ok(editor.includes('hidden lg:flex items-center gap-1'));
-  assert.ok(editor.includes('absolute right-0 top-full mt-2 w-52 max-w-[calc(100vw-16px)]'));
+  assert.ok(editor.includes('absolute end-0 top-full mt-2 w-52 max-w-[calc(100vw-16px)]'));
 
   const indexCss = fs.readFileSync(path.join(SRC_DIR, 'index.css'), 'utf8');
   assert.ok(indexCss.includes('details:not([open]) > :not(summary)'));
