@@ -116,7 +116,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
         ],
       },
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
     return onStageReady(() => revealPressWords(headerRef.current, 20));
   }, []);
 
@@ -217,7 +217,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
         </nav>
 
         <header ref={headerRef} className="grid gap-4 border-b border-[var(--app-border-subtle)] pb-5 lg:grid-cols-[1fr_auto] lg:items-end">
-          <h1 className="font-heading text-4xl leading-[0.94] tracking-tight sm:text-6xl">
+          <h1 className="text-balance font-heading text-4xl leading-[0.94] tracking-tight sm:text-6xl">
             <span className="press-word-clip">
               <span data-press-word className="press-word">Templates</span>
             </span>
@@ -410,7 +410,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-3.5 py-2 text-xs font-medium text-[var(--app-text-primary)] shadow-lg"
+          className="animate-lg-toast-in fixed bottom-24 left-1/2 -translate-x-1/2 z-50 rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-3.5 py-2 text-xs font-medium text-[var(--app-text-primary)] shadow-lg"
         >
           {compareNotice}
         </div>

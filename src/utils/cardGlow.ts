@@ -11,7 +11,7 @@ type GlowSource = {
   canvasDoc?: { background?: string };
 };
 
-function parseHexLuminance(hex: string): number | null {
+function parseHexMetrics(hex: string): { lum: number; sat: number } | null {
   const clean = hex.trim().replace('#', '');
   const full =
     clean.length === 3 && /^[0-9a-f]{3}$/i.test(clean)
@@ -24,12 +24,18 @@ function parseHexLuminance(hex: string): number | null {
   const g = parseInt(full.slice(2, 4), 16) / 255;
   const b = parseInt(full.slice(4, 6), 16) / 255;
   const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  return { lum, sat };
 }
 
 /**
  * Picks a safe, mid-range tint from a card so its soft glow stays visible
- * on both dark and light studio surfaces without washing out or disappearing.
+ * on both dark and light studio surfaces without washing out into neutral smudge.
  */
 export function getCardGlowColor(source?: GlowSource | string | null): string {
   const fallback = 'var(--app-accent)';
@@ -43,8 +49,12 @@ export function getCardGlowColor(source?: GlowSource | string | null): string {
     if (typeof raw !== 'string' || !raw.trim()) continue;
     const safe = sanitizeColor(raw, '');
     if (!safe) continue;
-    const lum = parseHexLuminance(safe);
-    if (lum === null || (lum >= 0.06 && lum <= 0.88)) return safe;
+    const metrics = parseHexMetrics(safe);
+    if (!metrics) return safe;
+    const { lum, sat } = metrics;
+    const isNearWhiteOrCream = lum > 0.72 || (lum > 0.55 && sat < 0.22);
+    const isNearBlack = lum < 0.06;
+    if (!isNearWhiteOrCream && !isNearBlack) return safe;
   }
   return fallback;
 }

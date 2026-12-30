@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { animate, stagger } from 'animejs';
-import { ArrowRight, Layers } from '../components/icons/faIcons';
+import { Layers } from '../components/icons/faIcons';
 import { PREMIUM_SIGNATURE_TEMPLATES } from '../data/premiumTemplates';
 import { UnifiedCardThumbnail } from '../components/UnifiedCardThumbnail';
 import { LazyTemplateCard } from '../components/LazyTemplateCard';
@@ -119,7 +119,7 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
   return (
     <div className="studio-container py-6 sm:py-10 pb-28 md:pb-16" data-theme={theme}>
       <header ref={headerRef} className="mb-6 border-b border-[var(--app-border-subtle)] pb-5">
-        <h1 className="max-w-[16ch] font-heading text-[clamp(2.2rem,5vw,3.8rem)] leading-[0.95] tracking-tight text-[var(--app-text-primary)]">
+        <h1 className="max-w-[16ch] text-balance font-heading text-[clamp(2.2rem,5vw,3.8rem)] leading-[0.95] tracking-tight text-[var(--app-text-primary)]">
           <span className="press-word-clip mr-[0.22em]">
             <span data-press-word className="press-word">Signature</span>
           </span>
@@ -171,7 +171,7 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
             key={tmpl.id}
             data-reveal-card
             style={getCardGlowStyle(tmpl)}
-            className="gpu-gallery-item card-editorial-hover card-glow-frame group flex flex-col justify-between overflow-hidden rounded-[24px] bg-[var(--app-surface)] p-3 transition-colors"
+            className="gpu-gallery-item group flex flex-col justify-between rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-[var(--app-surface)] p-3.5 transition-colors hover:border-[var(--app-border-strong)]"
           >
             <div>
               <a
@@ -185,8 +185,8 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
                   aspectRatio={getTemplateAspectRatio(tmpl)}
                   stageRatio={1}
                   eager={index < 8}
-                  stageClassName="rounded-xl bg-[var(--app-bg)]/55 p-2"
-                  className="card-tilt-glint overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
+                  stageClassName="rounded-xl bg-[var(--app-bg)]/55 p-3"
+                  className="card-tilt-glint card-glow-frame overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
                 >
                   <UnifiedCardThumbnail template={tmpl} isLight={theme === 'light'} className="h-full w-full" />
                 </LazyTemplateCard>
@@ -206,7 +206,6 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
                 className="btn-sheen interactive-tactile inline-flex flex-1 min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--app-accent)] px-4 py-2 text-[13px] font-semibold text-[var(--app-accent-ink)] transition-colors hover:bg-[var(--app-accent-hover)]"
               >
                 <span>Edit card</span>
-                <ArrowRight className="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true" />
               </a>
             </div>
           </article>

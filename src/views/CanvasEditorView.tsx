@@ -1864,7 +1864,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
     <div className="canvas-editor w-full h-dvh min-h-0 overflow-hidden flex flex-col pt-0 transition-colors duration-200 bg-[var(--app-bg)] text-[var(--app-text)]">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-50 px-4 py-2.5 rounded-xl studio-panel shadow-lg flex items-center gap-2 text-xs font-medium text-[var(--app-text)]">
+        <div className="animate-lg-toast-in fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-50 px-4 py-2.5 rounded-xl studio-panel shadow-lg flex items-center gap-2 text-xs font-medium text-[var(--app-text)]">
           <Check className="w-4 h-4 text-[var(--app-text-secondary)]" />
           <span>{toastMessage}</span>
         </div>
@@ -5060,7 +5060,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
             aria-hidden="true"
           />
           <div
-            className={`lg:hidden fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t shadow-2xl p-4 flex flex-col max-h-[75vh] animate-slide-up transition-colors ${
+            className={`lg:hidden fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t shadow-2xl p-4 flex flex-col max-h-[75vh] animate-lg-sheet-in transition-colors ${
               isLight ? 'bg-white border-[#e3ddd3] text-[var(--app-accent)]' : 'bg-[#24211b] border-[#39342d] text-[#e1e2e7]'
             }`}
           >
@@ -5223,7 +5223,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label="Layer inspector"
-            className={`lg:hidden fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t shadow-2xl flex flex-col max-h-[75vh] animate-slide-up transition-colors ${
+            className={`lg:hidden fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t shadow-2xl flex flex-col max-h-[75vh] animate-lg-sheet-in transition-colors ${
               isLight ? 'bg-white border-[#e3ddd3] text-[#24211b]' : 'bg-[#24211b] border-[#39342d] text-[#e1e2e7]'
             }`}
           >
@@ -5865,7 +5865,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
             aria-modal="true"
             aria-label="Template library"
             onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-5xl max-h-[90vh] rounded-3xl border flex flex-col overflow-hidden shadow-2xl transition-colors ${
+            className={`animate-lg-dialog-in w-full max-w-5xl max-h-[90vh] rounded-3xl border flex flex-col overflow-hidden shadow-2xl transition-colors ${
               isLight ? 'bg-white border-[#d4cdbf] text-[var(--app-accent)]' : 'bg-[#171513] border-[#39342d] text-[#e1e2e7]'
             }`}
           >

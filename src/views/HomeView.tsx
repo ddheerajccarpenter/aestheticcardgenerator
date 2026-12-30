@@ -186,7 +186,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
         className="home-hero grid min-h-[min(64vh,660px)] items-center gap-6 overflow-hidden rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] px-5 py-8 sm:px-8 sm:py-10 md:px-12 lg:grid-cols-[0.86fr_1.14fr] lg:px-14 lg:py-12"
       >
         <div className="relative z-10 max-w-xl py-1 sm:py-2 lg:py-4">
-          <h1 id="home-title" className="max-w-[14ch] text-[clamp(2.35rem,5.5vw,4.75rem)] font-heading leading-[0.98] tracking-tight">
+          <h1 id="home-title" className="max-w-[14ch] text-balance text-[clamp(2.35rem,5.5vw,4.75rem)] font-heading leading-[0.98] tracking-tight">
             {['Card', 'and', 'poster'].map((word) => (
               <span key={word} className="press-word-clip mr-[0.22em]">
                 <span data-press-word className="press-word">{word}</span>
@@ -657,7 +657,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
               <article
                 key={card.id}
                 data-reveal-card
-                className="gpu-gallery-item card-editorial-hover group relative flex min-w-0 flex-col rounded-xl"
+                className="gpu-gallery-item group relative flex min-w-0 flex-col"
               >
                 <a
                   href={`/card/${card.id}`}
@@ -665,18 +665,18 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   onPointerMove={handleTiltPointerMove}
                   onPointerLeave={handleTiltPointerLeave}
                   style={getCardGlowStyle(card)}
-                  className={`card-tilt-surface card-glow-frame relative block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${galleryLayout === 'compact' ? 'rounded-[20px]' : 'rounded-[24px]'}`}
+                  className="card-tilt-surface relative block w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
                 >
                   <LazyTemplateCard
                     aspectRatio={getTemplateAspectRatio(card)}
                     stageRatio={1}
                     eager={index < 8}
-                    stageClassName={`bg-[var(--app-surface)] transition-colors ${galleryLayout === 'compact' ? 'rounded-[20px] p-3' : 'rounded-[24px] p-4'}`}
-                    className="card-tilt-glint overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
+                    stageClassName={`rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-[var(--app-surface)] transition-colors group-hover:border-[var(--app-border-strong)] ${galleryLayout === 'compact' ? 'p-3.5' : 'p-5'}`}
+                    className="card-tilt-glint card-glow-frame overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
                   >
                     <UnifiedCardThumbnail template={card} isLight={theme === 'light'} className="h-full w-full" />
                   </LazyTemplateCard>
-                  <span className="pointer-events-none absolute right-2.5 bottom-2.5 z-30 rounded-md border border-[var(--app-border-subtle)] bg-[var(--app-bg)]/90 px-2 py-0.5 text-[11px] font-medium text-[var(--app-text-secondary)] opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0">
+                  <span className="pointer-events-none absolute right-2.5 bottom-2.5 z-30 rounded-md border border-[var(--app-border-subtle)] bg-[var(--app-bg)]/95 px-2 py-0.5 text-[11px] font-medium text-[var(--app-text-secondary)] opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0">
                     {card.categoryLabel || card.tag || 'Template'}
                   </span>
                 </a>
@@ -694,9 +694,9 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   <a
                     href={getEditorHref(card)}
                     aria-label={`Edit ${card.title}`}
-                    className="btn-sheen inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-3 text-[13px] font-medium text-[var(--app-text-primary)] transition-colors hover:bg-[var(--app-surface-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] interactive-tactile"
+                    className="btn-sheen inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] px-3 text-[13px] font-medium text-[var(--app-text-primary)] transition-colors hover:bg-[var(--app-surface-secondary)] hover:border-[var(--app-border-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] interactive-tactile"
                   >
-                    <span>Edit card</span> <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Edit card</span>
                   </a>
                 </div>
               </article>

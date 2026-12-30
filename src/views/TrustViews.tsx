@@ -32,7 +32,7 @@ export const AboutView: React.FC<TrustViewBaseProps> = () => {
         'Local-first card press and studio designed to format words, poetry, and aesthetic ID cards in your browser.',
       canonicalPath: '/about',
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   return (
@@ -142,7 +142,7 @@ export const ContactView: React.FC<TrustViewBaseProps> = () => {
         'Direct contact with the creator of Aesthetic Card Studio. Send questions, feature suggestions, and bug reports.',
       canonicalPath: '/contact',
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   return (
@@ -254,7 +254,7 @@ export const FaqView: React.FC<TrustViewBaseProps> = () => {
         })),
       },
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   const faqItems = SITE_FAQ_ITEMS;
@@ -309,7 +309,7 @@ export const PrivacyView: React.FC<TrustViewBaseProps> = () => {
         'Privacy Policy for Aesthetic Card Studio, including local browser storage and externally hosted fonts and interface assets.',
       canonicalPath: '/privacy',
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   return (
@@ -407,7 +407,7 @@ export const TermsView: React.FC<TrustViewBaseProps> = () => {
         'Terms of use for Aesthetic Card Studio. Permitted usage, intellectual property guidelines, and liability limitations.',
       canonicalPath: '/terms',
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   return (
@@ -475,7 +475,7 @@ export const CookieView: React.FC<TrustViewBaseProps> = () => {
         'Cookie and browser-storage policy for Aesthetic Card Studio, including locally saved designs and external font resources.',
       canonicalPath: '/cookies',
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   return (
@@ -537,7 +537,7 @@ export const DisclaimerView: React.FC<TrustViewBaseProps> = () => {
         'Legal, artistic, and DMCA copyright disclaimer for Aesthetic Card Studio. Fictional credential layouts, parody rights, and direct rights-holder contact.',
       canonicalPath: '/disclaimer',
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   return (
@@ -625,7 +625,7 @@ export const AccessibilityView: React.FC<TrustViewBaseProps> = () => {
         'Accessibility commitment for Aesthetic Card Studio. WCAG AAA touch targets, keyboard navigation, and high-contrast colorways.',
       canonicalPath: '/accessibility',
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   return (
@@ -690,7 +690,7 @@ export const CreditsView: React.FC<TrustViewBaseProps> = () => {
         'Open-source licensing and attribution credits for Google Fonts, Lucide icons, and browser libraries utilized by Aesthetic Card Studio.',
       canonicalPath: '/credits',
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   const credits = [

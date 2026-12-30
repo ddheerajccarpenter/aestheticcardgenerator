@@ -176,7 +176,7 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
     >
       <div
-        className={`w-full max-w-lg rounded-2xl border shadow-lg flex flex-col overflow-hidden transition-colors ${
+        className={`animate-lg-dialog-in w-full max-w-lg rounded-2xl border shadow-lg flex flex-col overflow-hidden transition-colors ${
           isLight ? 'bg-white border-[#e2e8f0]' : 'bg-[#14171d] border-[#262c36]'
         }`}
       >

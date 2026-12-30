@@ -1,5 +1,5 @@
 import React from 'react';
-import { Compass, LayoutTemplate, Plus, Layers, Award as Sparkles } from './icons/faIcons';
+import { Compass, LayoutTemplate, Plus, Layers, Award } from './icons/faIcons';
 
 interface MobileBottomNavProps {
   currentPath: string;
@@ -17,7 +17,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
   const navItems = [
     { label: 'Gallery', path: '/', icon: Compass, isActive: normalized === '/' },
-    { label: 'Signature', path: '/premium', icon: Sparkles, isActive: normalized.startsWith('/premium') },
+    { label: 'Signature', path: '/premium', icon: Award, isActive: normalized.startsWith('/premium') },
     { label: 'Templates', path: '/templates', icon: LayoutTemplate, isActive: normalized.startsWith('/templates') },
     { label: 'Canvas', path: '/canvas', icon: Layers, isActive: normalized.startsWith('/canvas') },
     { label: 'Create', path: '/create', icon: Plus, isActive: normalized.startsWith('/create') },

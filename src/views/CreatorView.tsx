@@ -688,7 +688,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
               <ChevronDown className="w-3 h-3 opacity-60" />
             </button>
             {aspectMenuOpen && (
-              <div className="absolute right-0 top-full mt-1.5 z-50 w-32 rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] p-1.5 shadow-xl flex flex-col gap-0.5 animate-in fade-in zoom-in-95">
+              <div className="animate-lg-menu-in absolute right-0 top-full mt-1.5 z-50 w-32 rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] p-1.5 shadow-xl flex flex-col gap-0.5">
                 {(['8:5', '16:9', '4:5', '1:1', '2:3', '9:16'] as AspectRatioOption[]).map((r) => (
                   <button
                     key={r}
@@ -787,7 +787,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
         >
           {/* Subtle feedback toast */}
           {feedbackMessage && (
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-md bg-[var(--app-surface)] border border-[var(--app-border-subtle)] text-xs text-[var(--app-text-primary)] shadow-md animate-fade-in flex items-center gap-2">
+            <div className="animate-lg-toast-in absolute top-3 left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-md bg-[var(--app-surface)] border border-[var(--app-border-subtle)] text-xs text-[var(--app-text-primary)] shadow-md flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--app-accent)]" />
               <span>{feedbackMessage}</span>
             </div>

@@ -269,8 +269,8 @@ test('phone UX menu drawer, 44px touch targets, and companion minimized pill geo
   assert.ok(creator.includes('min-h-[44px] py-2'), 'CreatorView phone segment tabs must meet 44px touch height');
 
   const companion = fs.readFileSync(path.join(SRC_DIR, 'components', 'StudioCompanion.tsx'), 'utf8');
-  assert.ok(companion.includes('h-11 w-11 items-center justify-center rounded-full'), 'StudioCompanion minimized button must stay compact 44x44 circle');
-  assert.ok(!companion.includes('>{currentMeta.name}</span>'), 'Minimized toggle must not widen past circle hitbox with text label');
+  assert.ok(companion.includes('w-16 h-16 md:w-24 md:h-24'), 'StudioCompanion renders compact pup-only tile directly');
+  assert.ok(!companion.includes('isOpen'), 'StudioCompanion must not open a popover panel on click');
 });
 
 test('SEO, GEO, AEO, and AdSense readiness configuration & built SSR output', () => {

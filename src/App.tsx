@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import type { CardTemplate } from './types/card';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -54,7 +55,7 @@ import {
   Sun,
   Moon,
   Grid3X3,
-  Award as Sparkles,
+  Award,
 } from './components/icons/faIcons';
 import { restoreSavedCustomFonts } from './services/customFontManager';
 import { AmbientAtmosphereLayer } from './components/AmbientAtmosphereLayer';
@@ -80,12 +81,6 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
   const [isEditorSheetOpen, setIsEditorSheetOpen] = useState(false);
-  const [showPageSkeleton, setShowPageSkeleton] = useState(false);
-
-  // Brief whole-page shimmer skeleton on client mount (keeps SSR HTML readable for crawlers & no-JS)
-  useEffect(() => {
-    setShowPageSkeleton(true);
-  }, []);
 
   // Sync URL/session template after mount
   useEffect(() => {
@@ -116,29 +111,36 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
     setThemeHydrated(true);
   }, []);
 
-  // Apply theme class and data-theme to <html> and <body> once hydrated
-  useEffect(() => {
-    if (!themeHydrated) return;
-    document.documentElement.setAttribute('data-theme', theme);
-    document.body.setAttribute('data-theme', theme);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f1ebdd' : '#191715');
-    if (theme === 'light') {
-      document.documentElement.classList.add('light');
-      document.documentElement.classList.remove('dark');
-      document.body.classList.add('light');
-      document.body.classList.remove('dark');
+  const applyThemeToDom = useCallback((nextTheme: 'dark' | 'light') => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    const body = document.body;
+    root.setAttribute('data-theme', nextTheme);
+    body.setAttribute('data-theme', nextTheme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', nextTheme === 'light' ? '#f1ebdd' : '#191715');
+    if (nextTheme === 'light') {
+      root.classList.add('light');
+      root.classList.remove('dark');
+      body.classList.add('light');
+      body.classList.remove('dark');
     } else {
-      document.documentElement.classList.remove('light');
-      document.documentElement.classList.add('dark');
-      document.body.classList.remove('light');
-      document.body.classList.add('dark');
+      root.classList.remove('light');
+      root.classList.add('dark');
+      body.classList.remove('light');
+      body.classList.add('dark');
     }
     try {
-      localStorage.setItem('aesthetic_card_studio_theme', theme);
+      localStorage.setItem('aesthetic_card_studio_theme', nextTheme);
     } catch {
       // Storage optional
     }
-  }, [theme, themeHydrated]);
+  }, []);
+
+  // Apply theme class and data-theme to <html> and <body> once hydrated
+  useEffect(() => {
+    if (!themeHydrated) return;
+    applyThemeToDom(theme);
+  }, [theme, themeHydrated, applyThemeToDom]);
 
   // Apply route-editor class to body for mobile layout fixes (Screenshot 1 & 2)
   useEffect(() => {
@@ -180,14 +182,32 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
       }
     };
 
+    const root = typeof document !== 'undefined' ? document.documentElement : null;
     const isReduced = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
-    if (typeof document === 'undefined' || !(document as any).startViewTransition || isReduced) {
+    // Mobile/touch GPUs drop frames on full-viewport clip-path circle view transitions.
+    const isConstrainedDevice =
+      typeof window !== 'undefined' &&
+      ((window.matchMedia?.('(max-width: 767px), (pointer: coarse)').matches ?? false) ||
+        (typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 8) <= 4));
+
+    const clearSwitching = () => {
+      if (!root) return;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          root.classList.remove('theme-switching');
+        });
+      });
+    };
+
+    if (!root || !(document as any).startViewTransition || isReduced || isConstrainedDevice) {
+      root?.classList.add('theme-switching');
+      applyThemeToDom(nextTheme);
       setTheme(nextTheme);
       dispatchThemeEvent(nextTheme);
+      clearSwitching();
       return;
     }
 
-    // Coordinates of click, fallback to top-right where header theme button sits
     let x = window.innerWidth - 60;
     let y = 30;
     if (e && typeof e.clientX === 'number' && e.clientX > 0) {
@@ -204,26 +224,33 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
       Math.max(y, window.innerHeight - y)
     );
 
+    root.classList.add('theme-switching');
     const transition = (document as any).startViewTransition(() => {
-      setTheme(nextTheme);
+      applyThemeToDom(nextTheme);
+      flushSync(() => setTheme(nextTheme));
       dispatchThemeEvent(nextTheme);
     });
 
     transition.ready?.then(() => {
-      document.documentElement.animate(
+      root.animate(
         {
           clipPath: [
             `circle(0px at ${x}px ${y}px)`,
-            `circle(${endRadius}px at ${x}px ${y}px)`
+            `circle(${endRadius}px at ${x}px ${y}px)`,
           ],
         },
         {
-          duration: 450,
+          duration: 260,
           easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
           pseudoElement: '::view-transition-new(root)',
         }
       );
     }).catch(() => {});
+    if (transition.finished?.finally) {
+      transition.finished.finally(clearSwitching);
+    } else {
+      window.setTimeout(clearSwitching, 320);
+    }
   };
 
   // Full browser navigation: reloads on every navigation for multi-page behavior
@@ -462,8 +489,7 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
     <div
       className="app-shell min-h-screen flex flex-col font-sans relative text-[var(--app-text-primary)]"
     >
-      {showPageSkeleton && <SkeletonLoader durationMs={650} />}
-      {/* Background Ambient Atmosphere (Scroll-Reactive) */}
+      {/* Background Ambient Atmosphere (Desktop only; hidden on mobile to prevent full-screen gradient overdraw) */}
       {!isEditor && <AmbientAtmosphereLayer theme={theme} />}
       {/* Global Header (shown across public marketing pages, hidden on standalone fullscreen studio) */}
       {!isEditor && (
@@ -477,18 +503,16 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
       )}
 
       {/* Main Content Area */}
-      <main id="main-content" tabIndex={-1} className="flex-1 transition-colors duration-200 focus:outline-none">
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {renderCurrentRoute()}
       </main>
 
       {/* Global Footer (shown on all public pages except fullscreen editors) */}
       {!isEditor && (
-        <div className="transition-colors duration-200">
-          <Footer
-            theme={theme}
-            onNavigate={navigate}
-          />
-        </div>
+        <Footer
+          theme={theme}
+          onNavigate={navigate}
+        />
       )}
 
       {/* 4-Item Mobile Bottom Navigation */}
@@ -514,7 +538,7 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
           onClick={() => setShortcutsOpen(false)}
         >
           <div
-            className="animate-panel-slide w-full max-w-lg rounded-2xl studio-panel shadow-2xl overflow-hidden"
+            className="animate-lg-dialog-in w-full max-w-lg rounded-2xl studio-panel shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Search Input Bar */}
@@ -606,7 +630,7 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
                 className="w-full p-2.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer hover:bg-[var(--app-surface-secondary)] text-[var(--app-text)]"
               >
                 <div className="flex items-center gap-2.5">
-                  <Sparkles className="w-4 h-4 text-[var(--app-accent)]" />
+                  <Award className="w-4 h-4 text-[var(--app-accent)]" aria-hidden="true" />
                   <span className="font-medium">Signature</span>
                 </div>
                 <span className="px-2 py-0.5 rounded font-mono text-xs bg-[var(--app-surface-secondary)] text-[var(--app-text-muted)] border border-[var(--app-border-subtle)]">

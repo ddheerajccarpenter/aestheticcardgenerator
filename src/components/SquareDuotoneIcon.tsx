@@ -54,7 +54,6 @@ export type DuotoneIconName =
 
 interface SquareDuotoneIconProps {
   name?: DuotoneIconName;
-  boxicon?: string;
   size?: 'sm' | 'md' | 'lg';
   variant?: 'default' | 'dark' | 'light' | 'inherit';
   className?: string;
@@ -64,7 +63,6 @@ interface SquareDuotoneIconProps {
 
 export const SquareDuotoneIcon: React.FC<SquareDuotoneIconProps> = ({
   name,
-  boxicon,
   size = 'md',
   variant = 'default',
   className = '',
@@ -81,12 +79,6 @@ export const SquareDuotoneIcon: React.FC<SquareDuotoneIconProps> = ({
   const iconSize = size === 'sm' ? 14 : size === 'lg' ? 19 : 16;
 
   const renderIconContent = () => {
-    if (boxicon) {
-      return (
-        <i className={`bx ${boxicon} text-[18px] text-[var(--icon-duotone-primary)] leading-none`} />
-      );
-    }
-
     const cls = 'text-[var(--icon-duotone-primary)]';
     switch (name) {
       case 'search':

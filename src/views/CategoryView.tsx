@@ -51,7 +51,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
         ],
       },
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
     return onStageReady(() => revealPressWords(headerRef.current, 20));
   }, [category]);
 
@@ -71,7 +71,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
         </nav>
 
         <header ref={headerRef} className="flex flex-col gap-4 border-b pb-6 border-[var(--app-border-subtle)] sm:flex-row sm:items-end sm:justify-between">
-          <h1 className="text-3xl md:text-5xl font-medium tracking-tight font-heading leading-tight">
+          <h1 className="text-balance text-3xl md:text-5xl font-medium tracking-tight font-heading leading-tight">
             {category.title.split(' ').map((word, idx) => (
               <span key={idx} className="press-word-clip mr-[0.22em]">
                 <span data-press-word className="press-word">{word}</span>
@@ -104,7 +104,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
                 key={template.id}
                 data-reveal-card
                 style={getCardGlowStyle(template)}
-                className="studio-panel card-editorial-hover card-glow-frame group flex flex-col overflow-hidden !rounded-[20px]"
+                className="studio-panel card-glow-frame group flex flex-col overflow-hidden !rounded-[20px]"
               >
                 <div className="p-3 pb-0">
                   <a

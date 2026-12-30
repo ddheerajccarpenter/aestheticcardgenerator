@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PRESET_TEMPLATES } from '../src/data/templates';
+import { STUDIO_TEMPLATES } from '../src/data/studioTemplates';
 import { templateToCanvasDoc } from '../src/utils/canvasBuilder';
 import {
   CARD_GLOW_EVENT,
@@ -50,10 +51,40 @@ assert.equal(getCardGlowColor(null), 'var(--app-accent)');
 assert.equal(getCardGlowColor(undefined), 'var(--app-accent)');
 assert.equal(getCardGlowColor('#000000'), 'var(--app-accent)', 'Pure black falls back to visible studio accent');
 assert.equal(getCardGlowColor('#ffffff'), 'var(--app-accent)', 'Pure white falls back to visible studio accent');
+assert.equal(getCardGlowColor('#eee8dc'), 'var(--app-accent)', 'Low-saturation cream falls back instead of smudging light surfaces');
+assert.equal(getCardGlowColor('#f4ede4'), 'var(--app-accent)', 'Archival paper cream falls back instead of smudging');
 assert.equal(getCardGlowColor('red;background:url(javascript:alert(1))'), 'var(--app-accent)', 'Rejects CSS injection');
 assert.equal(getCardGlowColor('#cc4223'), '#cc4223', 'Keeps chromatic card accent');
 assert.equal((getCardGlowStyle({ theme: { bg: '#14181f', ink: '#00f5d4' } }) as Record<string, string>)['--card-glow-color'], '#00f5d4');
 assert.equal(getCardGlowColor({ theme: { bg: '#cc4223', ink: '#ffffff' } }), '#cc4223');
+
+// 1b. Studio templates geometry, alignment, and range punctuation checks
+const afterHours = STUDIO_TEMPLATES.find((t) => t.id === 'studio-after-hours')!;
+const perfs = afterHours.canvasDoc!.objects.filter((o) => o.name?.startsWith('Film perforation'));
+assert.equal(perfs.length, 12);
+const leftGap = perfs[0].x - 48;
+const rightGap = (48 + 704) - (perfs[perfs.length - 1].x + perfs[perfs.length - 1].width);
+assert.ok(Math.abs(leftGap - rightGap) <= 1, `After Hours perforations must be symmetric (${leftGap} vs ${rightGap})`);
+const screenNo = afterHours.canvasDoc!.objects.find((o) => o.name === 'Screen number')!;
+assert.equal(screenNo.type === 'text' ? screenNo.align : '', 'right');
+
+const readingRoom = STUDIO_TEMPLATES.find((t) => t.id === 'studio-reading-room')!;
+const issueLabel = readingRoom.canvasDoc!.objects.find((o) => o.name === 'Issue')!;
+assert.ok(issueLabel.type === 'text' && !issueLabel.text.includes('   '), 'Reading Room must not use hardcoded multi-space alignment');
+const issueNum = readingRoom.canvasDoc!.objects.find((o) => o.name === 'Issue number')!;
+assert.equal(issueNum.type === 'text' ? issueNum.align : '', 'right');
+
+const formStudy = STUDIO_TEMPLATES.find((t) => t.id === 'studio-form-study')!;
+const formDates = formStudy.canvasDoc!.objects.find((o) => o.name === 'Exhibition date')!;
+assert.ok(formDates.type === 'text' && formDates.text.includes('12–28') && !formDates.text.includes('—'), 'Form Study date range must use en dash');
+
+const sideA = STUDIO_TEMPLATES.find((t) => t.id === 'studio-side-a')!;
+const recCat = sideA.canvasDoc!.objects.find((o) => o.name === 'Record catalogue')!;
+assert.ok(recCat.type === 'text' && recCat.align === 'center' && recCat.x + recCat.width / 2 === 400, 'Side A catalogue must center on spindle x=400');
+
+// 1c. HomeView must not put hover shadow box on unboxed <article> wrappers
+const homeSrc = read('src/views/HomeView.tsx');
+assert.doesNotMatch(homeSrc, /<article[^>]*card-editorial-hover/, 'Unboxed HomeView article must not cast hover box-shadow around button');
 
 // 2. cardGlow client toggle persistence & event dispatch (mocked window)
 const store = new Map<string, string>();
@@ -183,5 +214,28 @@ for (const file of [
 ]) {
   assert.match(read(file), /overscroll-contain/, `${file} must contain overscroll inside scrollable overlays`);
 }
+
+// 5. Mobile performance & theme-switch optimization checks
+const appSrc = read('src/App.tsx');
+assert.match(appSrc, /theme-switching/, 'App must suppress transitions during theme switch');
+assert.match(appSrc, /flushSync/, 'App must flush React state synchronously inside startViewTransition');
+assert.match(appSrc, /pointer:\s*coarse/, 'App must bypass expensive clip-path view transition on phones/coarse pointers');
+assert.doesNotMatch(appSrc, /showPageSkeleton/, 'App must not flash full-screen skeleton over SSR HTML on mount');
+assert.match(css, /html\.theme-switching/, 'index.css must disable transitions while html.theme-switching is active');
+assert.match(css, /@media\s*\(max-width:\s*767px\),\s*\(pointer:\s*coarse\)[\s\S]*?\.card-glow-frame/, 'index.css must lighten card glow blur passes on mobile/touch');
+assert.match(read('src/components/AmbientAtmosphereLayer.tsx'), /hidden md:block/, 'AmbientAtmosphereLayer must skip full-screen gradient overdraw on mobile');
+assert.doesNotMatch(read('src/components/StudioCompanion.tsx'), /addEventListener\('touchmove'/, 'StudioCompanion must not run eye tracking during mobile scroll');
+assert.match(read('src/components/UnifiedCardThumbnail.tsx'), /React\.memo\(/, 'UnifiedCardThumbnail must be memoized to skip re-renders on theme flip');
+assert.match(read('src/components/LazyTemplateCard.tsx'), /React\.memo\(/, 'LazyTemplateCard must be memoized to skip re-renders on theme flip');
+assert.match(read('src/components/Header.tsx'), /let maxScroll/, 'Header must cache scrollHeight outside scroll frames');
+
+// 6. 60fps mode, liquid-glass opening animations (no glass), and FA-only icons
+assert.match(css, /scroll-behavior:\s*auto;/, 'index.css must use auto scroll-behavior in 60fps mode');
+assert.doesNotMatch(css, /scroll-behavior:\s*smooth;/, 'index.css must not enable smooth scrolling globally');
+assert.match(css, /@keyframes lg-dialog-in/, 'index.css must define liquid-glass dialog opening animation');
+assert.match(css, /@keyframes lg-menu-in/, 'index.css must define liquid-glass menu opening animation');
+assert.match(css, /@keyframes lg-toast-in/, 'index.css must define liquid-glass toast opening animation');
+assert.match(css, /@keyframes lg-sheet-in/, 'index.css must define liquid-glass sheet opening animation');
+assert.doesNotMatch(read('src/components/SquareDuotoneIcon.tsx'), /boxicon/, 'SquareDuotoneIcon must route 100% through Font Awesome');
 
 console.log('cards-glow-and-polish: all assertions passed');

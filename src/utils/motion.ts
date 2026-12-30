@@ -223,13 +223,15 @@ export function animateGridWave(
 
 const tiltLastUpdate = new WeakMap<HTMLElement, number>();
 
-/** Pointer-reactive 3D paper tilt & specular light catch via CSS custom properties (capped ~60Hz, synchronous first hit). */
+const FRAME_BUDGET_MS = 1000 / 60;
+
+/** Pointer-reactive 3D paper tilt & specular light catch via CSS custom properties (capped 60Hz, synchronous first hit). */
 export function handleTiltPointerMove(e: React.PointerEvent<HTMLElement>): void {
   if (e.pointerType !== 'mouse' || isReducedMotion()) return;
   const el = e.currentTarget;
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const prev = tiltLastUpdate.get(el);
-  if (prev !== undefined && now - prev < 16) return;
+  if (prev !== undefined && now - prev < FRAME_BUDGET_MS) return;
   const rect = el.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
   tiltLastUpdate.set(el, now);
@@ -286,7 +288,7 @@ export function handleMagneticPointerMove(e: React.PointerEvent<HTMLElement>): v
   const el = e.currentTarget;
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const prev = magneticLastUpdate.get(el);
-  if (prev !== undefined && now - prev < 16) return;
+  if (prev !== undefined && now - prev < FRAME_BUDGET_MS) return;
   const rect = el.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
   magneticLastUpdate.set(el, now);

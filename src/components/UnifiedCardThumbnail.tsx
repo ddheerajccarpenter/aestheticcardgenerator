@@ -156,7 +156,7 @@ const renderObject = (object: CanvasObject, doc: CanvasDocument) => {
   return <div key={object.id} style={{ ...frame, color: object.fill }}>{renderShape(object, safeW)}</div>;
 };
 
-export const UnifiedCardThumbnail: React.FC<UnifiedCardThumbnailProps> = ({ template, className = '', onClick }) => {
+const UnifiedCardThumbnailInner: React.FC<UnifiedCardThumbnailProps> = ({ template, className = '', onClick }) => {
   const document = useMemo(
     () => template.canvasDoc?.objects.length ? template.canvasDoc : templateToCanvasDoc(template),
     [template]
@@ -178,3 +178,9 @@ export const UnifiedCardThumbnail: React.FC<UnifiedCardThumbnailProps> = ({ temp
     </div>
   );
 };
+
+// Ignore unused isLight so theme flips never re-render 90 card artwork trees
+export const UnifiedCardThumbnail = React.memo(
+  UnifiedCardThumbnailInner,
+  (prev, next) => prev.template === next.template && prev.className === next.className && prev.onClick === next.onClick
+);

@@ -65,7 +65,7 @@ export const GuideDetailView: React.FC<GuideDetailViewProps> = ({
         },
       ],
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [guide]);
 
   return (

@@ -31,9 +31,10 @@ export const AmbientAtmosphereLayer: React.FC<AmbientAtmosphereLayerProps> = ({ 
   return (
     <div
       aria-hidden="true"
-      className="acg-ambient-atmosphere pointer-events-none fixed inset-0 z-0 overflow-hidden transition-opacity duration-300 ease-out"
+      className="acg-ambient-atmosphere hidden md:block pointer-events-none fixed inset-0 z-0 overflow-hidden"
       style={{
         opacity,
+        contain: 'strict',
         background: `
           radial-gradient(ellipse 70% 60% at 50% 30%, ${c1} 0%, transparent 70%),
           radial-gradient(ellipse 60% 50% at 80% 80%, ${c2} 0%, transparent 75%)

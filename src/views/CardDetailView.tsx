@@ -115,7 +115,7 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme 
             <span className="font-mono text-xs tabular-nums text-[var(--app-accent)]">
               {width} × {height} px
             </span>
-            <h1 ref={titleRef} className="mt-2 text-3xl sm:text-4xl font-heading tracking-tight leading-tight">
+            <h1 ref={titleRef} className="mt-2 text-balance text-3xl sm:text-4xl font-heading tracking-tight leading-tight">
               {template.title.split(' ').map((word, idx) => (
                 <span key={idx} className="press-word-clip mr-[0.22em]">
                   <span data-press-word className="press-word">{word}</span>
@@ -166,14 +166,14 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme 
               onPointerMove={handleTiltPointerMove}
               onPointerLeave={handleTiltPointerLeave}
               style={getCardGlowStyle(item)}
-              className="card-tilt-surface card-editorial-hover card-glow-frame group block min-w-0 rounded-[20px]"
+              className="card-tilt-surface group block min-w-0 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
             >
               <LazyTemplateCard
                 aspectRatio={getTemplateAspectRatio(item)}
                 stageRatio={1}
                 eager
-                stageClassName="rounded-[20px] bg-[var(--app-surface)] p-3 transition-colors"
-                className="card-tilt-glint overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
+                stageClassName="rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-[var(--app-surface)] p-3.5 transition-colors group-hover:border-[var(--app-border-strong)]"
+                className="card-tilt-glint card-glow-frame overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
               >
                 <UnifiedCardThumbnail template={item} isLight={theme === 'light'} className="h-full w-full" />
               </LazyTemplateCard>

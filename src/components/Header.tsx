@@ -55,23 +55,35 @@ export const Header: React.FC<HeaderProps> = ({
     const bar = scrollBarRef.current;
     if (!bar) return;
     let rafId: number | null = null;
+    let lastTs = 0;
+    let maxScroll = 1;
+    const measure = () => {
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    };
     const update = () => {
       rafId = null;
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const p = document.documentElement.scrollHeight <= window.innerHeight + 24
-        ? 0
-        : Math.min(1, Math.max(0, window.scrollY / max));
+      lastTs = performance.now();
+      const p = maxScroll <= 24 ? 0 : Math.min(1, Math.max(0, window.scrollY / maxScroll));
       bar.style.setProperty('--page-scroll', p.toFixed(4));
     };
     const onScroll = () => {
-      if (rafId === null) rafId = window.requestAnimationFrame(update);
+      if (rafId !== null || performance.now() - lastTs < 1000 / 60) return;
+      rafId = window.requestAnimationFrame(update);
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+    measure();
     update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    ro?.observe(document.documentElement);
     return () => {
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
   }, [currentPath]);
@@ -103,11 +115,12 @@ export const Header: React.FC<HeaderProps> = ({
   }, [mobileMenuOpen]);
 
   const handleThemeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (themeIconRef.current && !isReducedMotion()) {
+    const isCoarse = typeof window !== 'undefined' && (window.matchMedia?.('(max-width: 767px), (pointer: coarse)').matches ?? false);
+    if (themeIconRef.current && !isReducedMotion() && !isCoarse) {
       animate(themeIconRef.current, {
         rotate: [0, 180],
         scale: [0.85, 1],
-        duration: 380,
+        duration: 280,
         ease: EDITORIAL_EASE,
       });
     }

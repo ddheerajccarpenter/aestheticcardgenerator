@@ -23,7 +23,7 @@ function getSharedObserver(): IntersectionObserver | null {
   return sharedObserver;
 }
 
-export const LazyTemplateCard: React.FC<{
+const LazyTemplateCardInner: React.FC<{
   aspectRatioClass?: string;
   aspectRatio?: number;
   stageRatio?: number;
@@ -92,3 +92,5 @@ export const LazyTemplateCard: React.FC<{
     </div>
   );
 };
+
+export const LazyTemplateCard = React.memo(LazyTemplateCardInner);

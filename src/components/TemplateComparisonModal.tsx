@@ -46,7 +46,7 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-panel-slide w-full max-w-6xl mx-auto my-auto rounded-3xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] text-[var(--app-text-primary)] shadow-2xl overflow-hidden flex flex-col"
+        className="animate-lg-dialog-in w-full max-w-6xl mx-auto my-auto rounded-3xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] text-[var(--app-text-primary)] shadow-2xl overflow-hidden flex flex-col"
       >
         <div className="p-4 md:p-6 border-b border-[var(--app-border-subtle)] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">

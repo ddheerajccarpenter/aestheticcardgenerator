@@ -34,7 +34,7 @@ export const BlogIndexView: React.FC<BlogViewBaseProps> = () => {
       canonicalPath: '/blog',
       ogType: 'website',
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
     return onStageReady(() => revealPressWords(titleRef.current, 20));
   }, []);
 
@@ -216,7 +216,7 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
         },
       },
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [blog]);
 
   const featuredTemplate = blog.featuredTemplateId

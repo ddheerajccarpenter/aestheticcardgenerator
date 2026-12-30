@@ -39,11 +39,11 @@ test('Studio Companion: Boundary limits, clean avatar, no click cheering, and ca
   assert.ok(clickHandlerMatch, 'Must define handleCharacterClick');
   assert.ok(!clickHandlerMatch[1].includes('confetti('), 'Normal character click must NEVER trigger confetti or celebratory cheer');
 
-  // 4. Stamping on canvas
-  assert.ok(companionSrc.includes('acg:add-mascot-sticker'), 'Must dispatch acg:add-mascot-sticker event to add companion to canvas');
-  assert.ok(companionSrc.includes('handleAddToCanvas'), 'Must define handleAddToCanvas');
+  // 4. Pup-only mode: clicking never opens a dialog or stamps from a popup panel
+  assert.ok(!companionSrc.includes('isOpen'), 'Pup-only companion must not render an openable dialog panel');
+  assert.ok(!companionSrc.includes('animate-bubble-pop'), 'Pup-only companion must not render a dialogue bubble');
 
-  // Check CanvasEditorView listener for companion sticker
+  // Check CanvasEditorView retains sticker event listener for backward compatibility
   const canvasEditorSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/views/CanvasEditorView.tsx'), 'utf8');
   assert.ok(canvasEditorSrc.includes('acg:add-mascot-sticker'), 'CanvasEditorView must listen for acg:add-mascot-sticker');
   assert.ok(canvasEditorSrc.includes('acg_staged_sticker'), 'CanvasEditorView must restore staged sticker if opened after');
@@ -135,7 +135,7 @@ test('Canvas Popovers: "More" and "Export" menus feature outside-click dismissal
   assert.ok(canvasEditorSrc.includes('max-w-[calc(100vw-16px)]'), 'Popovers must be clamped so they never overflow screen edges');
 
   // Verify CSS toolbar allows popovers to overflow over canvas without clipping
-  assert.ok(cssSrc.includes('.editor-top-toolbar {\n    width: 100vw !important;\n    max-width: 100vw !important;\n    padding: 0 10px !important;\n    gap: 6px !important;\n    overflow: visible !important;'), 'Toolbar must have overflow: visible to render popovers cleanly');
+  assert.ok(cssSrc.includes('.editor-top-toolbar {\n    width: 100% !important;\n    max-width: 100% !important;\n    padding: 0 10px !important;\n    gap: 6px !important;\n    overflow: visible !important;'), 'Toolbar must have overflow: visible to render popovers cleanly');
 });
 
 test('Studio Companion: Click debouncing, expressions cycle, squash animation, floating emote, scroll celebration & theme switch', () => {
@@ -150,26 +150,24 @@ test('Studio Companion: Click debouncing, expressions cycle, squash animation, f
   assert.ok(companionSrc.includes('setClickAnim(true)'), 'Click must trigger squash animation');
   assert.ok(companionSrc.includes('EMOTE_LIST'), 'Must pick from playful emote list');
   assert.ok(companionSrc.includes('animate-float-emote'), 'Must render floating emote particle');
-  assert.ok(companionSrc.includes('!isOpen || isNearTop'), 'Must not overlap floating emote over above-avatar open popover');
+  assert.ok(!companionSrc.includes('isOpen'), 'Pup-only companion must not open a popover over the floating emote');
   assert.ok(!companionSrc.includes('animate-companion-breathe'), 'Companion rests calmly at idle without continuous breathing loop');
 
   // Expression cycling
   assert.ok(companionSrc.includes("if (prev === 'idle') return 'happy';"), 'Click must playfully cycle companion expressions');
 
-  // Page end scroll celebration
+  // Page end scroll reaction
   assert.ok(companionSrc.includes('hasTriggeredEndScroll'), 'Must track scroll trigger state');
   assert.ok(companionSrc.includes('scrollBottom >= totalHeight - 90'), 'Must detect reaching page bottom');
-  assert.ok(companionSrc.includes('You reached the bottom!'), 'Must greet user when reaching bottom of page');
+  assert.ok(companionSrc.includes("setEmote('Bottom')"), 'Must react when reaching bottom of page');
 
   // Theme switch reaction
   assert.ok(companionSrc.includes('acg:theme-switched'), 'Must listen to acg:theme-switched event');
 
-  // RAF throttled pointer tracking & drag spring settle
-  assert.ok(companionSrc.includes('rafId = requestAnimationFrame'), 'Pointer tracking must be RAF-throttled to 60/120fps');
-  assert.ok(companionSrc.includes("isDragging ? 'none' : 'left 0.28s"), 'Must provide smooth spring settle when releasing drag');
-  assert.ok(companionSrc.includes('animate-companion-stamp'), 'Must support stamp impact animation');
+  // 60fps-throttled pointer tracking & drag settle
+  assert.ok(companionSrc.includes('FRAME_BUDGET_MS = 1000 / 60'), 'Companion pointer and scroll handlers must cap at 60fps');
+  assert.ok(companionSrc.includes("isDragging ? 'none' : 'left 0.24s"), 'Must provide smooth settle when releasing drag');
   assert.ok(companionSrc.includes('animate-companion-wiggle'), 'Must support curiosity wiggle animation');
-  assert.ok(companionSrc.includes('animate-bubble-pop'), 'Must support springy dialogue pop animation');
 
   // CSS animations definitions
   assert.ok(cssSrc.includes('@keyframes companion-squash'), 'index.css must define @keyframes companion-squash');

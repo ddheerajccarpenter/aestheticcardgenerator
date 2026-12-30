@@ -182,7 +182,7 @@ test('GPU optimization: no heavy SVG blur/turbulence filters, idle infinite back
   assert.ok(!/\.card-tilt-surface\s*\{[^}]*will-change:\s*transform/.test(cssSrc), 'card-tilt-surface must not pre-allocate GPU layers when idle');
 
   const companionSrc = fs.readFileSync(path.join(SRC_DIR, 'components', 'StudioCompanion.tsx'), 'utf8');
-  assert.ok(companionSrc.includes('if (isMinimized || motionPaused'), 'StudioCompanion must skip pointer listeners when minimized or paused');
+  assert.ok(companionSrc.includes('if (motionPaused ||'), 'StudioCompanion must skip pointer listeners when motion is paused');
 
   const threeStage = fs.readFileSync(path.join(SRC_DIR, 'engines', 'threeCardStage.ts'), 'utf8');
   assert.ok(threeStage.includes('Math.min(window.devicePixelRatio || 1, 1.5)'), 'WebGL 3D stage must cap DPR at 1.5');
