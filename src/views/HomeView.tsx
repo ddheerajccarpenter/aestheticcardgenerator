@@ -270,7 +270,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                 }}
                 className="pointer-events-auto cursor-pointer overflow-hidden rounded-xl border border-[var(--app-border-subtle)] transition-[border-color,transform] duration-200 hover:border-[var(--app-accent)] hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
               >
-                <LazyTemplateCard aspectRatio={getTemplateAspectRatio(leftTemplate)}>
+                <LazyTemplateCard aspectRatio={getTemplateAspectRatio(leftTemplate)} eager>
                   <UnifiedCardThumbnail template={leftTemplate} isLight={theme === 'light'} className="h-full w-full pointer-events-none" />
                 </LazyTemplateCard>
               </button>
@@ -290,7 +290,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                 }}
                 className="pointer-events-auto cursor-pointer overflow-hidden rounded-xl border border-[var(--app-border-subtle)] transition-[border-color,transform] duration-200 hover:border-[var(--app-accent)] hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
               >
-                <LazyTemplateCard aspectRatio={getTemplateAspectRatio(rightTemplate)}>
+                <LazyTemplateCard aspectRatio={getTemplateAspectRatio(rightTemplate)} eager>
                   <UnifiedCardThumbnail template={rightTemplate} isLight={theme === 'light'} className="h-full w-full pointer-events-none" />
                 </LazyTemplateCard>
               </button>
@@ -355,7 +355,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   onPointerLeave={handleTiltPointerLeave}
                   className="card-tilt-surface block overflow-hidden rounded-xl border border-[var(--app-border-strong)] shadow-[0_14px_32px_rgba(0,0,0,0.24)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
                 >
-                  <LazyTemplateCard aspectRatio={getTemplateAspectRatio(frontTemplate)} className="card-tilt-glint">
+                  <LazyTemplateCard aspectRatio={getTemplateAspectRatio(frontTemplate)} eager className="card-tilt-glint">
                     <UnifiedCardThumbnail template={frontTemplate} isLight={theme === 'light'} className="h-full w-full" />
                   </LazyTemplateCard>
                 </a>
@@ -649,7 +649,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
             ref={galleryGridRef}
             className={`grid items-stretch ${galleryLayout === 'compact' ? 'grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1 gap-x-6 gap-y-8 min-[520px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'}`}
           >
-            {filteredCards.map((card) => (
+            {filteredCards.map((card, index) => (
               <article
                 key={card.id}
                 data-reveal-card
@@ -665,6 +665,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   <LazyTemplateCard
                     aspectRatio={getTemplateAspectRatio(card)}
                     stageRatio={1}
+                    eager={index < 8}
                     stageClassName={`rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] transition-colors group-hover:border-[var(--app-border-strong)] ${galleryLayout === 'compact' ? 'p-3 sm:p-4' : 'p-4 sm:p-5'}`}
                     className="card-tilt-glint overflow-hidden rounded-lg border border-black/15 card-artwork-zoom"
                   >
@@ -678,6 +679,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                 <a
                   href={`/card/${card.id}`}
                   title={card.title}
+                  aria-label={card.title}
                   className="mt-3 block truncate text-[15px] font-medium text-[var(--app-text-primary)] group-hover:text-[var(--app-accent)] transition-colors"
                 >
                   {card.title}
@@ -686,6 +688,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                 <div className="mt-2.5 flex items-center gap-2">
                   <a
                     href={getEditorHref(card)}
+                    aria-label={`Edit ${card.title}`}
                     className="btn-sheen inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-3 text-[13px] font-medium text-[var(--app-text-primary)] transition-colors hover:bg-[var(--app-surface-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] interactive-tactile"
                   >
                     <span>Edit card</span> <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

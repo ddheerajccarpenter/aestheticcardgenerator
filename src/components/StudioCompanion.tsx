@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import confetti from 'canvas-confetti';
 import {
   Sparkles,
   X,
@@ -484,12 +483,14 @@ export const StudioCompanion: React.FC = () => {
     setClickAnim(true);
     setTimeout(() => setClickAnim(false), 400);
     if (!isReducedMotion()) {
-      confetti({
-        particleCount: 45,
-        spread: 60,
-        origin: { y: 0.8, x: 0.85 },
-        colors: ['#c69d78', '#efe6d8', '#6f4637', '#ffffff'],
-      });
+      void import('canvas-confetti').then(({ default: confetti }) => {
+        confetti({
+          particleCount: 45,
+          spread: 60,
+          origin: { y: 0.8, x: 0.85 },
+          colors: ['#c69d78', '#efe6d8', '#6f4637', '#ffffff'],
+        });
+      }).catch(() => {});
     }
     setTimeout(() => {
       setMood('idle');

@@ -100,6 +100,7 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme 
           >
             <LazyTemplateCard
               aspectRatio={getTemplateAspectRatio(template)}
+              eager
               className="card-tilt-glint overflow-hidden rounded-xl border border-black/15 shadow-2xl"
             >
               <UnifiedCardThumbnail template={template} isLight={theme === 'light'} className="h-full w-full" />
@@ -167,6 +168,7 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme 
               <LazyTemplateCard
                 aspectRatio={getTemplateAspectRatio(item)}
                 stageRatio={1}
+                eager
                 stageClassName="rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] p-2.5 sm:p-3.5 transition-colors group-hover:border-[var(--app-border-strong)]"
                 className="card-tilt-glint overflow-hidden rounded-lg border border-black/15 card-artwork-zoom"
               >

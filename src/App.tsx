@@ -1,20 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import type { CardTemplate } from './types/card';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { SkeletonLoader } from './components/SkeletonLoader';
 import { HomeView } from './views/HomeView';
-import { CreatorView } from './views/CreatorView';
-import { CanvasEditorView } from './views/CanvasEditorView';
-import { BingoView } from './views/BingoView';
 import { PremiumView } from './views/PremiumView';
 import { TemplatesView } from './views/TemplatesView';
 import { CategoryView } from './views/CategoryView';
-import { GuideIndexView } from './views/GuideIndexView';
 import { GuideDetailView } from './views/GuideDetailView';
 import { BlogIndexView, BlogDetailView } from './views/BlogView';
 import { CardDetailView } from './views/CardDetailView';
+
+const CreatorView = lazy(() => import('./views/CreatorView').then((m) => ({ default: m.CreatorView })));
+const CanvasEditorView = lazy(() => import('./views/CanvasEditorView').then((m) => ({ default: m.CanvasEditorView })));
+const BingoView = lazy(() => import('./views/BingoView').then((m) => ({ default: m.BingoView })));
+const GuideIndexView = lazy(() => import('./views/GuideIndexView').then((m) => ({ default: m.GuideIndexView })));
+
+const RouteFallback: React.FC<{ fullHeight?: boolean }> = ({ fullHeight = false }) => (
+  <div
+    className={`w-full relative bg-[var(--app-bg)] ${fullHeight ? 'min-h-[100dvh]' : 'min-h-[50vh]'}`}
+    aria-live="polite"
+    aria-label="Loading page"
+  >
+    <SkeletonLoader durationMs={8000} />
+  </div>
+);
 import {
   AboutView,
   ContactView,
@@ -67,6 +79,12 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
   const [isEditorSheetOpen, setIsEditorSheetOpen] = useState(false);
+  const [showPageSkeleton, setShowPageSkeleton] = useState(false);
+
+  // Brief whole-page shimmer skeleton on client mount (keeps SSR HTML readable for crawlers & no-JS)
+  useEffect(() => {
+    setShowPageSkeleton(true);
+  }, []);
 
   // Sync URL/session template after mount
   useEffect(() => {
@@ -130,9 +148,21 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
     }
   }, [isEditor]);
 
-  // Restore saved fonts for locally stored designs.
+  // Defer IndexedDB custom font restoration until idle so initial paint stays unblocked
   useEffect(() => {
-    restoreSavedCustomFonts();
+    const run = () => {
+      void restoreSavedCustomFonts();
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(run, { timeout: 1500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(run, 400);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Install capture-phase anti-inspect and anti-copy protections.
@@ -253,31 +283,39 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
     // 2. Dedicated Creator Workspace
     if (path === '/create') {
       return (
-        <CreatorView
-          key={activeTemplate?.id || 'default'}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          initialTemplate={activeTemplate}
-          onNavigateHome={() => navigate('/')}
-        />
+        <Suspense fallback={<RouteFallback fullHeight />}>
+          <CreatorView
+            key={activeTemplate?.id || 'default'}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            initialTemplate={activeTemplate}
+            onNavigateHome={() => navigate('/')}
+          />
+        </Suspense>
       );
     }
 
     // 2b. Freeform Canvas Studio
     if (path === '/canvas') {
       return (
-        <CanvasEditorView
-          theme={theme}
-          onNavigateHome={() => navigate('/')}
-          onEditingSheetChange={setIsEditorSheetOpen}
-          onToggleTheme={toggleTheme}
-        />
+        <Suspense fallback={<RouteFallback fullHeight />}>
+          <CanvasEditorView
+            theme={theme}
+            onNavigateHome={() => navigate('/')}
+            onEditingSheetChange={setIsEditorSheetOpen}
+            onToggleTheme={toggleTheme}
+          />
+        </Suspense>
       );
     }
 
     // 2c. Bingo Card Generator
     if (path === '/bingo') {
-      return <BingoView theme={theme} />;
+      return (
+        <Suspense fallback={<RouteFallback />}>
+          <BingoView theme={theme} />
+        </Suspense>
+      );
     }
 
     // 2d. Signature Free Editions (/premium)
@@ -323,7 +361,11 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
 
     // 5. Guides Knowledge Hub
     if (path === '/guides') {
-      return <GuideIndexView theme={theme} onNavigate={navigate} />;
+      return (
+        <Suspense fallback={<RouteFallback />}>
+          <GuideIndexView theme={theme} onNavigate={navigate} />
+        </Suspense>
+      );
     }
 
     // 6. Educational Guide Detail Pages (/guides/:slug)
@@ -419,6 +461,7 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
     <div
       className="app-shell min-h-screen flex flex-col font-sans relative text-[var(--app-text-primary)]"
     >
+      {showPageSkeleton && <SkeletonLoader durationMs={650} />}
       {/* Background Ambient Atmosphere (Scroll-Reactive) */}
       {!isEditor && <AmbientAtmosphereLayer theme={theme} />}
       {/* Global Header (shown across public marketing pages, hidden on standalone fullscreen studio) */}

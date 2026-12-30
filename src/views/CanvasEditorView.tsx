@@ -111,7 +111,7 @@ import {
 import {
   updateWorkspaceAmbientBackdrop,
 } from '../engines/ambientStageEngine';
-import { createThreeCardPreviewScene, type ThreeCardPreviewController } from '../engines/threeCardStage';
+import type { ThreeCardPreviewController } from '../engines/threeCardStage';
 import { ThreeDPreviewControls } from '../components/ThreeDPreviewControls';
 import {
   buildSafeFontEmbedCSS,
@@ -567,7 +567,7 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
         const rawDataUrl = await toPng(canvasElementRef.current, { pixelRatio: 1.5, fontEmbedCSS });
         if (!isMounted) return;
         const img = new Image();
-        img.onload = () => {
+        img.onload = async () => {
           if (!isMounted || !threeMountRef.current) return;
           const offCanvas = document.createElement('canvas');
           offCanvas.width = img.width;
@@ -579,6 +579,8 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
           if (threeCleanupRef.current) {
             threeCleanupRef.current.updateTexture(offCanvas, 'cotton-rag-300gsm');
           } else {
+            const { createThreeCardPreviewScene } = await import('../engines/threeCardStage');
+            if (!isMounted || !threeMountRef.current) return;
             threeCleanupRef.current = createThreeCardPreviewScene(
               threeMountRef.current,
               offCanvas,
@@ -606,6 +608,8 @@ export const CanvasEditorView: React.FC<CanvasEditorViewProps> = ({
         if (threeCleanupRef.current) {
           threeCleanupRef.current.updateTexture(offCanvas, 'cotton-rag-300gsm');
         } else {
+          const { createThreeCardPreviewScene } = await import('../engines/threeCardStage');
+          if (!isMounted || !threeMountRef.current) return;
           threeCleanupRef.current = createThreeCardPreviewScene(
             threeMountRef.current,
             offCanvas,

@@ -165,7 +165,7 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
       </div>
 
       <div ref={gridRef} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {visibleTemplates.map((tmpl) => (
+        {visibleTemplates.map((tmpl, index) => (
           <article
             key={tmpl.id}
             data-reveal-card
@@ -182,6 +182,7 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
                 <LazyTemplateCard
                   aspectRatio={getTemplateAspectRatio(tmpl)}
                   stageRatio={1}
+                  eager={index < 8}
                   stageClassName="rounded-lg bg-[var(--app-bg)]/55 p-3 sm:p-4"
                   className="card-tilt-glint overflow-hidden rounded-lg border border-[var(--app-border-subtle)] card-artwork-zoom"
                 >
@@ -189,7 +190,7 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
                 </LazyTemplateCard>
               </a>
 
-              <a href={`/card/${encodeURIComponent(tmpl.id)}`} className="mt-3 block min-w-0">
+              <a href={`/card/${encodeURIComponent(tmpl.id)}`} aria-label={tmpl.title} className="mt-3 block min-w-0">
                 <h2 className="truncate text-[15px] font-medium text-[var(--app-text-primary)] group-hover:text-[var(--app-accent)] transition-colors">
                   {tmpl.title}
                 </h2>
@@ -199,6 +200,7 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
             <div className="mt-3 pt-3 border-t border-[var(--app-border-subtle)] flex items-center gap-2">
               <a
                 href={`/canvas?template=${encodeURIComponent(tmpl.id)}`}
+                aria-label={`Edit ${tmpl.title}`}
                 className="btn-sheen interactive-tactile inline-flex flex-1 min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--app-accent)] px-4 py-2 text-[13px] font-semibold text-[var(--app-accent-ink)] transition-colors hover:bg-[var(--app-accent-hover)]"
               >
                 <span>Edit card</span>

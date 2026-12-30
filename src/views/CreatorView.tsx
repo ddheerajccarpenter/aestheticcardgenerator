@@ -24,7 +24,7 @@ import {
   Pipette,
 } from '../components/icons/faIcons';
 import { ASSET_AVATARS } from '../data/canvasAssets';
-import { createThreeCardPreviewScene, type ThreeCardPreviewController } from '../engines/threeCardStage';
+import type { ThreeCardPreviewController } from '../engines/threeCardStage';
 import { ThreeDPreviewControls } from '../components/ThreeDPreviewControls';
 import {
   buildSafeFontEmbedCSS,
@@ -403,7 +403,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
       toPng(cardRef.current, { pixelRatio: 1.5, fontEmbedCSS }).then((dataUrl) => {
         if (!isMounted) return;
         const img = new Image();
-        img.onload = () => {
+        img.onload = async () => {
           if (!isMounted || !threeMountRef.current) return;
           const off = document.createElement('canvas');
           off.width = img.width;
@@ -416,6 +416,8 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
             if (threeStageRef.current && lastModeRef.current === mode) {
               threeStageRef.current.updateTexture(off, currentPalette.surface);
             } else {
+              const { createThreeCardPreviewScene } = await import('../engines/threeCardStage');
+              if (!isMounted || !threeMountRef.current) return;
               if (threeStageRef.current) threeStageRef.current();
               lastModeRef.current = mode;
               threeStageRef.current = createThreeCardPreviewScene(

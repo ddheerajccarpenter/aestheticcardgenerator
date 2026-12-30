@@ -98,7 +98,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
 
         <section aria-label={category.title}>
           <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {displayTemplates.map((template) => (
+            {displayTemplates.map((template, index) => (
               <article
                 key={template.id}
                 data-reveal-card
@@ -114,6 +114,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
                   >
                     <LazyTemplateCard
                       aspectRatio={getTemplateAspectRatio(template)}
+                      eager={index < 6}
                       className="card-tilt-glint rounded-lg border border-black/15 card-artwork-zoom"
                     >
                       <UnifiedCardThumbnail
@@ -126,7 +127,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
                 </div>
 
                 <div className="p-4 flex flex-col gap-3 bg-[var(--app-surface-secondary)] border-t border-[var(--app-border-subtle)] mt-3">
-                  <a href={`/card/${template.id}`} className="flex items-center justify-between gap-2">
+                  <a href={`/card/${template.id}`} aria-label={template.title} className="flex items-center justify-between gap-2">
                     <h2 className="text-[15px] font-semibold font-heading text-[var(--app-text-primary)] group-hover:text-[var(--app-accent)] transition-colors truncate">
                       {template.title}
                     </h2>
@@ -135,6 +136,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
                   <div className={`grid gap-2 pt-1 ${template.canvasDoc ? 'grid-cols-1' : 'grid-cols-2'}`}>
                     <a
                       href={`/canvas?template=${template.id}`}
+                      aria-label={`Open ${template.title} in Canvas`}
                       className="studio-btn-primary btn-sheen interactive-tactile min-h-[44px] !py-1.5 !px-2.5 !text-[13px] !rounded-xl"
                       title="Open in Canvas Studio"
                     >
@@ -144,6 +146,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
                     {!template.canvasDoc && (
                       <a
                         href={`/create?template=${template.id}`}
+                        aria-label={`Open ${template.title} in Quick maker`}
                         className="studio-btn-secondary interactive-tactile min-h-[44px] !py-1.5 !px-2.5 !text-[13px] !rounded-xl"
                         title="Open in Card Creator"
                       >

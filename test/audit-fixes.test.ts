@@ -93,6 +93,23 @@ function testQrAndBarcode() {
   assert.ok(!qrSvg.includes('<script>'), 'QR label/payload must escape XML');
   assert.ok(!qrSvg.includes('url(evil)'), 'QR bg must sanitize colors');
 
+  // Verify run-length merged SVG <path> reconstructs the exact pixel-for-pixel QR matrix
+  const qrPayload = 'https://aestheticcardgenerator.pages.dev';
+  const expectedMatrix = encodeQrMatrix(qrPayload);
+  const qrPathSvg = decodeURIComponent(generateQrCodeSvg(qrPayload));
+  const pathMatch = qrPathSvg.match(/<path fill="[^"]+" d="([^"]+)"\/>/);
+  assert.ok(pathMatch, 'QR SVG must contain merged <path>');
+  const sz = expectedMatrix.length;
+  const reconstructed: boolean[][] = Array.from({ length: sz }, () => Array(sz).fill(false));
+  const quiet = 4;
+  for (const m of pathMatch[1].matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)) {
+    const x = Number(m[1]) - quiet;
+    const y = Number(m[2]) - quiet;
+    const w = Number(m[3]);
+    for (let dx = 0; dx < w; dx++) reconstructed[y][x + dx] = true;
+  }
+  assert.deepEqual(reconstructed, expectedMatrix, 'Merged QR <path> must match encodeQrMatrix pixel-for-pixel');
+
   // 3. Code-128B values, checksum, stop code, distinctness ('A' !== 'Q')
   const valsA = encodeCode128BValues('A');
   const valsQ = encodeCode128BValues('Q');
@@ -149,11 +166,12 @@ function testSchemaValidator() {
   const card = sanitizeAndValidateCardState({
     docTitle: '<script>alert(1)</script>Editorial Notes',
     quote: 'Love < Hope > Peace',
-    fontFamily: 'Inter; background:url(x){}',
+    fontChoice: 'Custom_Inter; background:url(x){}',
   });
+  assert.ok(card, 'CardState must validate');
   assert.equal(card.docTitle, 'alert(1)Editorial Notes');
   assert.equal(card.quote, 'Love < Hope > Peace', 'Plain angle brackets in prose must survive');
-  assert.ok(!card.fontFamily.includes(';') && !card.fontFamily.includes('{') && !card.fontFamily.includes('('));
+  assert.ok(!card.fontChoice.includes(';') && !card.fontChoice.includes('{') && !card.fontChoice.includes('('));
 
   assert.equal(sanitizeUrl('data:image/svg+xml;base64,PHN2Zz4='), '', 'Base64 SVG data URL must be rejected');
   assert.equal(sanitizeColor('rgb(---)', '#191715'), '#191715', 'Malformed rgb() must fall back');
@@ -186,15 +204,42 @@ function testSchemaValidator() {
         locked: false,
         visible: true,
       },
+      {
+        id: 'txt-1',
+        name: 'Title',
+        type: 'text',
+        text: 'Hello',
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 40,
+        rotation: 0,
+        opacity: 1,
+        fontFamily: 'Inter; background:url(x){}',
+        fontSize: 24,
+        fontWeight: '400',
+        lineHeight: 1.2,
+        letterSpacing: 0,
+        align: 'left',
+        color: '#111111',
+        zIndex: 2,
+        locked: false,
+        visible: true,
+      },
     ],
   });
-  assert.ok(doc && doc.objects.length === 1);
+  assert.ok(doc && doc.objects.length === 2);
   const img = doc.objects[0];
   assert.equal(img.type, 'image');
   if (img.type === 'image') {
     assert.equal(img.filteredSrc, undefined, 'Bad filteredSrc must be stripped');
-    assert.equal(img.filterPreset, 'original', 'Unknown filterPreset must fall back to original');
-    assert.equal(img.clipMask, 'none', 'Unknown clipMask must fall back to none');
+    assert.equal(img.filterPreset, undefined, 'Unknown filterPreset must be stripped');
+    assert.equal(img.clipMask, undefined, 'Unknown clipMask must be stripped');
+  }
+  const txt = doc.objects[1];
+  assert.equal(txt.type, 'text');
+  if (txt.type === 'text') {
+    assert.ok(!txt.fontFamily.includes(';') && !txt.fontFamily.includes('{') && !txt.fontFamily.includes('('), 'Text fontFamily must strip CSS chars');
   }
 }
 

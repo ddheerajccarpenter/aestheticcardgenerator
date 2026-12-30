@@ -396,9 +396,10 @@ export function sanitizeAndValidateCardState(input: unknown): CardState | null {
     'sans',
   ];
   const fontChoice =
-    typeof raw.fontChoice === 'string' &&
-    (validFonts.includes(raw.fontChoice) || raw.fontChoice.startsWith('Custom_'))
+    typeof raw.fontChoice === 'string' && validFonts.includes(raw.fontChoice)
       ? (raw.fontChoice as any)
+      : typeof raw.fontChoice === 'string' && raw.fontChoice.startsWith('Custom_')
+      ? (sanitizeFontFamily(raw.fontChoice, 'editorial') as any)
       : 'editorial';
 
   const fontSize =

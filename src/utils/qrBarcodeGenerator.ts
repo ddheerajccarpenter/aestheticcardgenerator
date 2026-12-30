@@ -358,12 +358,18 @@ export function generateQrCodeSvg(
   const quiet = 4;
   const vbW = size + quiet * 2;
 
-  const rects: string[] = [];
+  // Merge consecutive horizontal dark modules into one compact SVG path (~80-85% smaller than per-pixel <rect>s)
+  const pathParts: string[] = [];
   for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      if (matrix[r][c]) {
-        rects.push(`<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1" fill="${fill}" />`);
+    let c = 0;
+    while (c < size) {
+      if (!matrix[r][c]) {
+        c++;
+        continue;
       }
+      const start = c;
+      while (c < size && matrix[r][c]) c++;
+      pathParts.push(`M${start + quiet} ${r + quiet}h${c - start}v1h-${c - start}z`);
     }
   }
 
@@ -374,7 +380,7 @@ export function generateQrCodeSvg(
   const vbH = options.showLabel ? vbW + 3.2 : vbW;
 
   return `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW} ${vbH}" shape-rendering="crispEdges"><rect width="${vbW}" height="${vbH}" fill="${bg}"/>${rects.join('')}${labelSvg}</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW} ${vbH}" shape-rendering="crispEdges"><rect width="${vbW}" height="${vbH}" fill="${bg}"/><path fill="${fill}" d="${pathParts.join('')}"/>${labelSvg}</svg>`
   )}`;
 }
 
@@ -425,7 +431,7 @@ export function generateBarcodeSvg(
 
   const quiet = 10;
   let currentX = quiet;
-  const barSvg: string[] = [];
+  const barPathParts: string[] = [];
   const barHeight = 44;
 
   for (const val of values) {
@@ -433,7 +439,7 @@ export function generateBarcodeSvg(
     for (let i = 0; i < pattern.length; i++) {
       const barW = Number(pattern[i]);
       if (i % 2 === 0) {
-        barSvg.push(`<rect x="${currentX}" y="2" width="${barW}" height="${barHeight}" fill="${fill}" />`);
+        barPathParts.push(`M${currentX} 2h${barW}v${barHeight}h-${barW}z`);
       }
       currentX += barW;
     }
@@ -447,6 +453,6 @@ export function generateBarcodeSvg(
   const totalHeight = showLabel ? 62 : 48;
 
   return `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${totalHeight}" shape-rendering="crispEdges">${barSvg.join('')}${labelSvg}</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${totalHeight}" shape-rendering="crispEdges"><path fill="${fill}" d="${barPathParts.join('')}"/>${labelSvg}</svg>`
   )}`;
 }

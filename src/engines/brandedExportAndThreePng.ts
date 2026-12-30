@@ -1,5 +1,4 @@
 // src/engines/brandedExportAndThreePng.ts
-import * as THREE from 'three';
 import type { StoredCustomFont } from '../services/customFontManager';
 
 export type ExportFormat = 'png' | 'webp' | 'svg' | '3d-png';
@@ -238,6 +237,7 @@ export async function exportThreeDimensionalCardPNG(
     await document.fonts.ready;
   }
 
+  const THREE = await import('three');
   const offscreenContainer = document.createElement('div');
   const renderer = new THREE.WebGLRenderer({
     antialias: true,

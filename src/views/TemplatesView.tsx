@@ -322,7 +322,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
           </div>
         ) : (
           <div ref={gridRef} className="columns-1 md:columns-2 xl:columns-3 gap-5 [column-fill:_balance]">
-            {filteredTemplates.map((template) => {
+            {filteredTemplates.map((template, index) => {
               const isSelected = selectedForCompare.some((t) => t.id === template.id);
 
               return (
@@ -340,7 +340,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                     className="card-tilt-surface block"
                   >
                     <div className="p-3 pb-0">
-                      <LazyTemplateCard aspectRatio={getTemplateAspectRatio(template)} className="card-tilt-glint w-full overflow-hidden rounded-sm border border-[var(--app-border-subtle)] card-artwork-zoom">
+                      <LazyTemplateCard aspectRatio={getTemplateAspectRatio(template)} eager={index < 6} className="card-tilt-glint w-full overflow-hidden rounded-sm border border-[var(--app-border-subtle)] card-artwork-zoom">
                         <UnifiedCardThumbnail
                           template={template}
                           isLight={isLight}
@@ -352,7 +352,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
 
                   <div className="flex flex-col gap-3 border-t border-[var(--app-border-subtle)] p-4 mt-3">
                     <div className="flex items-center justify-between gap-3">
-                      <a href={`/card/${template.id}`} className="min-w-0">
+                      <a href={`/card/${template.id}`} aria-label={template.title} className="min-w-0">
                         <h3 className="truncate text-base font-semibold text-[var(--app-text-primary)] group-hover:text-[var(--app-accent)] transition-colors">
                           {template.title}
                         </h3>
@@ -374,6 +374,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                     <div className={`grid ${template.canvasDoc ? 'grid-cols-1' : 'grid-cols-2'} gap-2 pt-1`}>
                       <a
                         href={`/canvas?template=${template.id}`}
+                        aria-label={`Edit ${template.title} in Canvas`}
                         className="studio-btn-primary btn-sheen min-h-[44px] !py-2 !text-[13px] !rounded-xl interactive-tactile"
                         title="Open in Freeform Canvas Studio"
                       >
@@ -384,6 +385,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                       {!template.canvasDoc && (
                         <a
                           href={`/create?template=${template.id}`}
+                          aria-label={`Edit ${template.title} in Quick maker`}
                           className="studio-btn-secondary min-h-[44px] !py-2 !text-[13px] !rounded-xl interactive-tactile"
                           title="Open in quick card maker"
                         >
