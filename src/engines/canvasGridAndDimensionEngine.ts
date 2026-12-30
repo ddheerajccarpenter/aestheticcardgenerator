@@ -152,6 +152,7 @@ export function normalizeTemplateDimensions<T extends {
   let maxY = -Infinity;
 
   for (const l of contentLayers) {
+    if (!Number.isFinite(l.x) || !Number.isFinite(l.y) || !Number.isFinite(l.width) || !Number.isFinite(l.height)) continue;
     minX = Math.min(minX, l.x);
     minY = Math.min(minY, l.y);
     maxX = Math.max(maxX, l.x + l.width);
@@ -162,27 +163,33 @@ export function normalizeTemplateDimensions<T extends {
   const contentH = maxY - minY;
 
   // If content bounding box is invalid, fallback to uniform direct scaling
-  if (contentW <= 0 || contentH <= 0) {
-    return layers.map((l) => ({
-      ...l,
-      x: Math.round(l.x * dimScale),
-      y: Math.round(l.y * dimScale),
-      width: Math.max(4, Math.round(l.width * dimScale)),
-      height: Math.max(4, Math.round(l.height * dimScale)),
-      fontSize: l.fontSize ? Math.round(l.fontSize * dimScale * 10) / 10 : undefined,
-      strokeWidth:
-        typeof l.strokeWidth === 'number' && l.strokeWidth > 0
-          ? Math.max(1, Math.round(l.strokeWidth * dimScale * 10) / 10)
-          : l.strokeWidth,
-      borderRadius:
-        typeof l.borderRadius === 'number' && l.borderRadius > 0
-          ? Math.round(l.borderRadius * dimScale)
-          : l.borderRadius,
-      letterSpacing:
-        typeof l.letterSpacing === 'number' && l.letterSpacing !== 0
-          ? Math.round(l.letterSpacing * dimScale * 10) / 10
-          : l.letterSpacing,
-    }));
+  if (!Number.isFinite(contentW) || !Number.isFinite(contentH) || contentW <= 0 || contentH <= 0) {
+    return layers.map((l) => {
+      const lx = Number.isFinite(l.x) ? l.x : 0;
+      const ly = Number.isFinite(l.y) ? l.y : 0;
+      const lw = Number.isFinite(l.width) && l.width > 0 ? l.width : 100;
+      const lh = Number.isFinite(l.height) && l.height > 0 ? l.height : 100;
+      return {
+        ...l,
+        x: Math.round(lx * dimScale),
+        y: Math.round(ly * dimScale),
+        width: Math.max(4, Math.round(lw * dimScale)),
+        height: Math.max(4, Math.round(lh * dimScale)),
+        fontSize: typeof l.fontSize === 'number' && Number.isFinite(l.fontSize) ? Math.round(l.fontSize * dimScale * 10) / 10 : undefined,
+        strokeWidth:
+          typeof l.strokeWidth === 'number' && Number.isFinite(l.strokeWidth) && l.strokeWidth > 0
+            ? Math.max(1, Math.round(l.strokeWidth * dimScale * 10) / 10)
+            : l.strokeWidth,
+        borderRadius:
+          typeof l.borderRadius === 'number' && Number.isFinite(l.borderRadius) && l.borderRadius > 0
+            ? Math.round(l.borderRadius * dimScale)
+            : l.borderRadius,
+        letterSpacing:
+          typeof l.letterSpacing === 'number' && Number.isFinite(l.letterSpacing) && l.letterSpacing !== 0
+            ? Math.round(l.letterSpacing * dimScale * 10) / 10
+            : l.letterSpacing,
+      };
+    });
   }
 
   // Margin for content elements inside card base
@@ -247,26 +254,34 @@ export function autoAlignLayersInGrid<T extends {
   rotation?: number;
   isBackground?: boolean;
 }>(layers: T[], canvasWidth: number, canvasHeight: number): T[] {
+  if (!Number.isFinite(canvasWidth) || !Number.isFinite(canvasHeight) || canvasWidth <= 0 || canvasHeight <= 0) {
+    return layers;
+  }
   const round8 = (val: number) => Math.round(val / 8) * 8;
 
   return layers.map((layer) => {
     if (layer.isBackground) return layer;
 
-    let rot = layer.rotation || 0;
+    let rot = typeof layer.rotation === 'number' && Number.isFinite(layer.rotation) ? layer.rotation : 0;
     if (Math.abs(rot) < 4) rot = 0;
 
-    let newX = round8(layer.x);
-    let newY = round8(layer.y);
+    const safeX = Number.isFinite(layer.x) ? layer.x : 0;
+    const safeY = Number.isFinite(layer.y) ? layer.y : 0;
+    const safeW = Number.isFinite(layer.width) && layer.width > 0 ? layer.width : 0;
+    const safeH = Number.isFinite(layer.height) && layer.height > 0 ? layer.height : 0;
+
+    let newX = round8(safeX);
+    let newY = round8(safeY);
 
     // If near canvas horizontal center, snap directly to center
-    const centerX = canvasWidth / 2 - layer.width / 2;
-    if (Math.abs(layer.x - centerX) < 14) {
+    const centerX = canvasWidth / 2 - safeW / 2;
+    if (Math.abs(safeX - centerX) < 14) {
       newX = Math.round(centerX);
     }
 
     // Keep within bounds
-    newX = Math.max(8, Math.min(canvasWidth - layer.width - 8, newX));
-    newY = Math.max(8, Math.min(canvasHeight - layer.height - 8, newY));
+    newX = Math.max(8, Math.min(canvasWidth - safeW - 8, newX));
+    newY = Math.max(8, Math.min(canvasHeight - safeH - 8, newY));
 
     return {
       ...layer,

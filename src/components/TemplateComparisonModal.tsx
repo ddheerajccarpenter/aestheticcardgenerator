@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { CardTemplate } from '../types/card';
 import { SquareDuotoneIcon } from './SquareDuotoneIcon';
 import { UnifiedCardThumbnail } from './UnifiedCardThumbnail';
+import { getCardGlowStyle } from '../utils/cardGlow';
 
 interface TemplateComparisonModalProps {
   isOpen: boolean;
@@ -40,7 +41,7 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
       role="dialog"
       aria-modal="true"
       aria-labelledby="compare-modal-title"
-      className="fixed inset-0 z-50 bg-black/85 flex flex-col p-3 sm:p-6 md:p-8 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/85 flex flex-col p-3 sm:p-6 md:p-8 overflow-y-auto overscroll-contain"
       onClick={onClose}
     >
       <div
@@ -108,10 +109,11 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
             return (
               <div
                 key={tmpl.id}
-                className="flex flex-col rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-bg)] overflow-hidden shadow-lg"
+                style={getCardGlowStyle(previewTemplate)}
+                className="card-glow-frame flex flex-col rounded-2xl bg-[var(--app-bg)] overflow-hidden"
               >
                 <div className="p-3 sm:p-4 bg-[var(--app-surface-secondary)] border-b border-[var(--app-border-subtle)] flex items-center justify-center">
-                  <div className="w-full max-w-[260px] rounded-xl overflow-hidden border border-black/15 shadow-sm">
+                  <div className="w-full max-w-[260px] rounded-xl overflow-hidden outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
                     <UnifiedCardThumbnail
                       template={previewTemplate}
                       isLight={theme === 'light'}
@@ -125,14 +127,14 @@ export const TemplateComparisonModal: React.FC<TemplateComparisonModalProps> = (
                     <strong className="font-semibold truncate">{tmpl.title}</strong>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span
-                        style={{ backgroundColor: tmpl.theme.bg }}
+                        style={{ backgroundColor: tmpl.theme?.bg || '#191715' }}
                         className="w-4 h-4 rounded-full border border-black/20"
-                        title={`Background: ${tmpl.theme.bg}`}
+                        title={`Background: ${tmpl.theme?.bg || '#191715'}`}
                       />
                       <span
-                        style={{ backgroundColor: tmpl.theme.ink }}
+                        style={{ backgroundColor: tmpl.theme?.ink || '#efe6d8' }}
                         className="w-4 h-4 rounded-full border border-black/20"
-                        title={`Ink: ${tmpl.theme.ink}`}
+                        title={`Ink: ${tmpl.theme?.ink || '#efe6d8'}`}
                       />
                     </div>
                   </div>

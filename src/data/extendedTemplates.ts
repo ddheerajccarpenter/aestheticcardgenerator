@@ -127,21 +127,21 @@ const docPixelStudioPass: CanvasDocument = buildDoc('pixel_studio_pass', 'Cyber 
   // Photo
   createImageObject(ASSET_AVATARS.grungeDan, { name: 'Creator Portrait', x: 60, y: 70, width: 240, height: 290, borderRadius: 12, zIndex: 5 }),
   // Neon stickers
-  createShapeObject('rounded-rect', { name: 'Pixel Pusher Badge', x: 60, y: 380, width: 240, height: 45, fill: '#ff007f', borderRadius: 8, zIndex: 6 }),
+  createShapeObject('rounded-rect', { name: 'Pixel Pusher Badge', x: 60, y: 380, width: 240, height: 45, fill: '#c40062', borderRadius: 8, zIndex: 6 }),
   createTextObject({ name: 'Pixel Pusher Text', text: '★ PIXEL PUSHER ★', fontFamily: "'JetBrains Mono', monospace", fontSize: 14, fontWeight: '800', color: '#ffffff', align: 'center', x: 60, y: 393, width: 240, height: 25, letterSpacing: 2, zIndex: 10 }),
   createShapeObject('barcode', { name: 'Barcode', x: 60, y: 445, width: 240, height: 60, fill: '#111111', payload: 'PIXEL-1111', showTextLabel: true, zIndex: 6 }),
   // Big Header
   createTextObject({ name: 'Big Title', text: 'CREATIVE', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 50, fontWeight: '900', lineHeight: 1.04, color: '#111111', x: 330, y: 55, width: 350, height: 54, zIndex: 10 }),
-  createTextObject({ name: 'Big Subtitle', text: 'STUDIO PASS', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 50, fontWeight: '900', lineHeight: 1.04, color: '#ff007f', x: 330, y: 112, width: 400, height: 54, zIndex: 10 }),
+  createTextObject({ name: 'Big Subtitle', text: 'STUDIO PASS', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 50, fontWeight: '900', lineHeight: 1.04, color: '#c40062', x: 330, y: 112, width: 400, height: 54, zIndex: 10 }),
   // QR code
   createImageObject(ASSET_STICKERS.qrCode, { name: 'Neon QR Code', x: 770, y: 65, width: 110, height: 110, borderRadius: 8, zIndex: 6 }),
   // Metadata box
   createShapeObject('rounded-rect', { name: 'Details Box', x: 330, y: 185, width: 550, height: 320, fill: '#ffffff', stroke: '#111111', strokeWidth: 2, borderRadius: 14, zIndex: 3 }),
-  createTextObject({ name: 'Handle Label', text: 'HANDLE / ALIAS', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#888888', x: 360, y: 210, width: 200, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'Handle Label', text: 'HANDLE / ALIAS', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#666666', x: 360, y: 210, width: 200, height: 20, zIndex: 10 }),
   createTextObject({ name: 'Handle Val', text: '@YI.JAZNG • ASMI MEHTA', fontFamily: "'JetBrains Mono', monospace", fontSize: 18, fontWeight: '700', color: '#111111', x: 360, y: 230, width: 480, height: 28, zIndex: 10 }),
-  createTextObject({ name: 'Role Label', text: 'FOCUS AREA', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#888888', x: 360, y: 280, width: 200, height: 20, zIndex: 10 }),
-  createTextObject({ name: 'Role Val', text: 'BRAND IDENTITY & VISUAL CURATION', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 17, fontWeight: '700', color: '#ff007f', x: 360, y: 300, width: 480, height: 28, zIndex: 10 }),
-  createTextObject({ name: 'Contact Label', text: 'CLEARANCE LEVEL', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#888888', x: 360, y: 350, width: 200, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'Role Label', text: 'FOCUS AREA', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#666666', x: 360, y: 280, width: 200, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'Role Val', text: 'BRAND IDENTITY & VISUAL CURATION', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 17, fontWeight: '700', color: '#c40062', x: 360, y: 300, width: 480, height: 28, zIndex: 10 }),
+  createTextObject({ name: 'Contact Label', text: 'CLEARANCE LEVEL', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#666666', x: 360, y: 350, width: 200, height: 20, zIndex: 10 }),
   createTextObject({ name: 'Contact Val', text: 'LEVEL #1111 • ALL ACCESS CREW', fontFamily: "'JetBrains Mono', monospace", fontSize: 17, fontWeight: '700', color: '#111111', x: 360, y: 370, width: 480, height: 28, zIndex: 10 }),
   createTextObject({ name: 'Motto', text: 'Turning thoughts into clean, memorable cards.', fontFamily: "'Newsreader', Georgia, serif", fontSize: 16, fontStyle: 'italic', color: '#555555', x: 360, y: 430, width: 480, height: 35, zIndex: 10 }),
 ]);
@@ -155,7 +155,7 @@ const docArtistCredential: CanvasDocument = buildDoc('artist_credential', 'Indep
   createTextObject({ name: 'Verified Text', text: 'VERIFIED ARTIST', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '700', color: '#d8f3dc', align: 'center', x: 60, y: 424, width: 240, height: 25, letterSpacing: 2, zIndex: 10 }),
   // Main title
   createTextObject({ name: 'Header', text: 'ARTIST IDENTIFICATION', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 36, fontWeight: '700', color: '#1b4332', x: 340, y: 70, width: 550, height: 50, zIndex: 10 }),
-  createTextObject({ name: 'Subhead', text: 'FOLIO SPECIMEN NO. 92 • GUILD OF ILLUSTRATORS', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '600', color: '#40916c', letterSpacing: 1.5, x: 345, y: 120, width: 550, height: 25, zIndex: 10 }),
+  createTextObject({ name: 'Subhead', text: 'FOLIO SPECIMEN NO. 92 • GUILD OF ILLUSTRATORS', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '600', color: '#29694b', letterSpacing: 1.5, x: 345, y: 120, width: 550, height: 25, zIndex: 10 }),
   // Fields
   createTextObject({ name: 'Name', text: 'CHARLOTTE A.', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 24, fontWeight: '800', color: '#1b4332', x: 345, y: 170, width: 450, height: 35, zIndex: 10 }),
   createTextObject({ name: 'Bio', text: 'Status: Freelance concept artist & sketchbook archivist.\nMedium: Digital gouache, risograph, editorial typography.\nAffiliation: Independent Creative Syndicate.', fontFamily: "'Newsreader', Georgia, serif", fontSize: 17, color: '#2d6a4f', lineHeight: 1.45, x: 345, y: 220, width: 380, height: 155, zIndex: 10 }),
@@ -181,12 +181,12 @@ const docVipAllAccess: CanvasDocument = buildDoc('vip_all_access', 'Backstage VI
   createShapeObject('line', { name: 'Divider', x: 100, y: 745, width: 440, height: 1, fill: '#263238', zIndex: 4 }),
   // Barcode
   createShapeObject('barcode', { name: 'Pass Barcode', x: 180, y: 770, width: 280, height: 70, fill: '#00f5d4', payload: 'ALTERA-VIP', showTextLabel: true, zIndex: 8 }),
-  createTextObject({ name: 'Disclaimer', text: 'Non-transferable. Must be displayed on lanyard at all times.', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: '#546e7a', align: 'center', x: 50, y: 870, width: 540, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'Disclaimer', text: 'Non-transferable. Must be displayed on lanyard at all times.', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: '#8ea4af', align: 'center', x: 50, y: 870, width: 540, height: 20, zIndex: 10 }),
 ]);
 
 const docLuckyGradient: CanvasDocument = buildDoc('lucky_gradient', 'Lucky Identification Card', 640, 960, '#f9f6ff', [
   createShapeObject('rounded-rect', { name: 'Card Outline', x: 20, y: 20, width: 600, height: 920, fill: '#fff8fd', stroke: '#e0b1cb', strokeWidth: 2, borderRadius: 22, zIndex: 1 }),
-  createTextObject({ name: 'Side Watermark', text: 'LUCKY IDENTIFICATION CARD', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '800', color: '#be95c4', rotation: -90, x: -55, y: 340, width: 270, height: 26, letterSpacing: 3, zIndex: 10 }),
+  createTextObject({ name: 'Side Watermark', text: 'LUCKY IDENTIFICATION CARD', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '800', color: '#7f5785', rotation: -90, x: -55, y: 340, width: 270, height: 26, letterSpacing: 3, zIndex: 10 }),
   // Cute Avatar
   createImageObject(ASSET_AVATARS.kawaiiBoba, { name: 'Lucky Girl Avatar', x: 140, y: 90, width: 360, height: 380, borderRadius: 20, zIndex: 5 }),
   // Three circular stamp dots
@@ -207,7 +207,7 @@ const docCyberFreya: CanvasDocument = buildDoc('cyber_freya', 'Freya Darkwave ID
   createShapeObject('rounded-rect', { name: 'Card Dark', x: 20, y: 20, width: 600, height: 920, fill: '#0a0a0a', stroke: '#262626', strokeWidth: 2, borderRadius: 16, zIndex: 1 }),
   // Massive FREYA typography
   createTextObject({ name: 'Freya Name', text: 'FREYA', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 60, fontWeight: '900', lineHeight: 1.05, color: '#ffffff', letterSpacing: 6, align: 'center', x: 40, y: 50, width: 560, height: 75, zIndex: 10 }),
-  createTextObject({ name: 'Subhead', text: 'MEMBER PASS 2026 • DARKWAVE SOUND SYSTEM', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#737373', letterSpacing: 3, align: 'center', x: 40, y: 125, width: 560, height: 24, zIndex: 10 }),
+  createTextObject({ name: 'Subhead', text: 'MEMBER PASS 2026 • DARKWAVE SOUND SYSTEM', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#8f8f8f', letterSpacing: 3, align: 'center', x: 40, y: 125, width: 560, height: 24, zIndex: 10 }),
   // Photo
   createImageObject(ASSET_AVATARS.grungeDan, { name: 'Persona Photo', x: 100, y: 170, width: 440, height: 480, borderRadius: 8, zIndex: 5 }),
   // Side barcode
@@ -215,7 +215,7 @@ const docCyberFreya: CanvasDocument = buildDoc('cyber_freya', 'Freya Darkwave ID
   // Details
   createTextObject({ name: 'Reg Code', text: '# 2006-FRY-09', fontFamily: "'JetBrains Mono', monospace", fontSize: 18, fontWeight: '800', color: '#ffffff', x: 100, y: 780, width: 300, height: 30, zIndex: 10 }),
   createTextObject({ name: 'Clearance', text: 'SECURITY CLEARANCE: TIER 01', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '700', color: '#a3a3a3', x: 100, y: 820, width: 440, height: 25, zIndex: 10 }),
-  createTextObject({ name: 'Manifesto', text: 'Sound is architecture. Silence is structure.', fontFamily: "'Newsreader', Georgia, serif", fontSize: 15, fontStyle: 'italic', color: '#525252', x: 100, y: 860, width: 440, height: 30, zIndex: 10 }),
+  createTextObject({ name: 'Manifesto', text: 'Sound is architecture. Silence is structure.', fontFamily: "'Newsreader', Georgia, serif", fontSize: 15, fontStyle: 'italic', color: '#828282', x: 100, y: 860, width: 440, height: 30, zIndex: 10 }),
 ]);
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -268,11 +268,11 @@ const docPastelLavenderDream: CanvasDocument = buildDoc('pastel_lavender_dream',
   createImageObject(ASSET_AVATARS.jenniePretty, { name: 'Portrait', x: 600, y: 80, width: 280, height: 420, borderRadius: 16, zIndex: 5 }),
   createTextObject({ name: 'Heading', text: 'Quiet Afternoons in Lavender', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 34, fontStyle: 'italic', fontWeight: '600', color: '#382273', x: 60, y: 110, width: 500, height: 50, zIndex: 10 }),
   createTextObject({ name: 'Body Text', text: '“I dream of silent mornings, soft sunlight slanting through sheer curtains, the gentle hum of boiling tea, and books read slowly without haste.”', fontFamily: "'Newsreader', Georgia, serif", fontSize: 22, color: '#3c2a63', lineHeight: 1.5, x: 60, y: 180, width: 490, height: 160, zIndex: 10 }),
-  createTextObject({ name: 'Author', text: '— Folio of Gentle Meditations', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '600', color: '#7c62cf', x: 60, y: 360, width: 400, height: 25, zIndex: 10 }),
+  createTextObject({ name: 'Author', text: '— Folio of Gentle Meditations', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '600', color: '#6046b3', x: 60, y: 360, width: 400, height: 25, zIndex: 10 }),
   createShapeObject('star', { name: 'Star 1', x: 60, y: 430, width: 24, height: 24, fill: '#b5a1fc', zIndex: 5 }),
   createShapeObject('star', { name: 'Star 2', x: 100, y: 430, width: 24, height: 24, fill: '#b5a1fc', zIndex: 5 }),
   createShapeObject('star', { name: 'Star 3', x: 140, y: 430, width: 24, height: 24, fill: '#b5a1fc', zIndex: 5 }),
-  createTextObject({ name: 'Date Tag', text: 'AUTUMN 2026 • SPECIMEN 07', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '700', color: '#8874d1', x: 190, y: 434, width: 300, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'Date Tag', text: 'AUTUMN 2026 • SPECIMEN 07', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '700', color: '#634cb3', x: 190, y: 434, width: 300, height: 20, zIndex: 10 }),
 ]);
 
 const docPastelBabyBlueSanrio: CanvasDocument = buildDoc('pastel_babyblue_sanrio', 'Baby Blue Cloud Card', 640, 960, '#ebf4fb', [
@@ -295,7 +295,7 @@ const docPastelPeachScrapbook: CanvasDocument = buildDoc('pastel_peach_scrapbook
   createImageObject(ASSET_AVATARS.kawaiiBoba, { name: 'Peach Photo', x: 60, y: 90, width: 340, height: 420, borderRadius: 16, zIndex: 5 }),
   // Right: Title & content
   createTextObject({ name: 'Title', text: 'Tuscan Peach Memoir', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 36, fontStyle: 'italic', fontWeight: '700', color: '#873e23', x: 440, y: 90, width: 460, height: 50, zIndex: 10 }),
-  createTextObject({ name: 'Subtitle', text: 'SCRAPBOOK SPECIMEN • NO. 44', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '700', color: '#d46b38', letterSpacing: 2, x: 445, y: 150, width: 450, height: 25, zIndex: 10 }),
+  createTextObject({ name: 'Subtitle', text: 'SCRAPBOOK SPECIMEN • NO. 44', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '700', color: '#a84a1e', letterSpacing: 2, x: 445, y: 150, width: 450, height: 25, zIndex: 10 }),
   createTextObject({ name: 'Memo', text: 'There is a warmth in simple afternoons that no grand occasion can rival. A cup of iced peach tea, a breeze from an open window, and the feeling that time has paused just for you.', fontFamily: "'Newsreader', Georgia, serif", fontSize: 20, color: '#4a2411', lineHeight: 1.5, x: 445, y: 200, width: 450, height: 180, zIndex: 10 }),
   createImageObject(ASSET_STICKERS.cuteBobaSticker, { name: 'Peach Boba', x: 445, y: 390, width: 70, height: 85, zIndex: 8 }),
   createShapeObject('barcode', { name: 'Barcode', x: 550, y: 430, width: 280, height: 60, fill: '#4a2411', payload: 'PEACH-044', showTextLabel: true, zIndex: 7 }),
@@ -307,7 +307,7 @@ const docPastelMintStudy: CanvasDocument = buildDoc('pastel_mint_study', 'Mint F
   createShapeObject('barcode', { name: 'Barcode', x: 60, y: 475, width: 280, height: 60, fill: '#1b4332', payload: 'STUDY-104', showTextLabel: true, zIndex: 7 }),
   // Header
   createTextObject({ name: 'Header', text: 'DEEP WORK STUDY PASS', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 32, fontWeight: '900', color: '#1b4332', x: 380, y: 75, width: 500, height: 45, zIndex: 10 }),
-  createTextObject({ name: 'Subhead', text: 'SESSION NO. 104 • LIBRARY READING ROOM', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '700', color: '#40916c', letterSpacing: 2, x: 385, y: 125, width: 500, height: 25, zIndex: 10 }),
+  createTextObject({ name: 'Subhead', text: 'SESSION NO. 104 • LIBRARY READING ROOM', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '700', color: '#2a694b', letterSpacing: 2, x: 385, y: 125, width: 500, height: 25, zIndex: 10 }),
   // Checklist boxes
   createShapeObject('rounded-rect', { name: 'Goal Box 1', x: 385, y: 175, width: 500, height: 70, fill: '#ffffff', stroke: '#b7e4c7', strokeWidth: 1.5, borderRadius: 10, zIndex: 3 }),
   createTextObject({ name: 'Goal 1', text: '✓ 01. Complete 4 Pomodoro cycles of active recall\n   Topic: Modern Art Movements & Graphic History', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '600', color: '#2d6a4f', x: 405, y: 188, width: 460, height: 50, zIndex: 10 }),
@@ -339,7 +339,7 @@ const docPastelButterCookie: CanvasDocument = buildDoc('pastel_butter_cookie', '
   createTextObject({ name: 'Title', text: 'French Butter Sablés', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 36, fontStyle: 'italic', fontWeight: '700', color: '#573d1c', x: 60, y: 110, width: 500, height: 50, zIndex: 10 }),
   createTextObject({ name: 'Recipe Body', text: '250g cultured Normandy butter, 100g powdered sugar, a generous pinch of flaky sea salt, and two vanilla beans split lengthwise.\n\nBake at 170°C until the edges are delicate golden amber. Serve with Earl Grey.', fontFamily: "'Newsreader', Georgia, serif", fontSize: 19, color: '#3d2b14', lineHeight: 1.5, x: 60, y: 175, width: 500, height: 180, zIndex: 10 }),
   createImageObject(ASSET_STICKERS.stampApproved, { name: 'Approved Seal', x: 60, y: 390, width: 120, height: 120, zIndex: 8 }),
-  createTextObject({ name: 'Note', text: 'Tested & Approved by the Patisserie Guild', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '600', color: '#99732b', x: 200, y: 440, width: 350, height: 25, zIndex: 10 }),
+  createTextObject({ name: 'Note', text: 'Tested & Approved by the Patisserie Guild', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '600', color: '#7b591d', x: 200, y: 440, width: 350, height: 25, zIndex: 10 }),
 ]);
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -542,25 +542,25 @@ const docMinimalSwissId: CanvasDocument = buildDoc('minimal_swiss_id', 'Swiss Mo
   createTextObject({ name: 'Institution', text: 'ZÜRICH INSTITUTE FOR DESIGN ARCHIVES', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 13, fontWeight: '800', color: '#111111', letterSpacing: 2, x: 400, y: 60, width: 500, height: 25, zIndex: 10 }),
   createTextObject({ name: 'Credential Name', text: 'RESEARCH FELLOW PASS', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 32, fontWeight: '800', color: '#111111', x: 400, y: 95, width: 500, height: 45, zIndex: 10 }),
   // Clean Data Grid
-  createTextObject({ name: 'L1', text: 'HOLDER', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#777777', letterSpacing: 1.5, x: 400, y: 170, width: 120, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'L1', text: 'HOLDER', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#595959', letterSpacing: 1.5, x: 400, y: 170, width: 120, height: 20, zIndex: 10 }),
   createTextObject({ name: 'V1', text: 'ELENA VON BERG', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 18, fontWeight: '700', color: '#111111', lineHeight: 1.25, x: 530, y: 158, width: 370, height: 44, zIndex: 10 }),
-  createTextObject({ name: 'L2', text: 'DEPARTMENT', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#777777', letterSpacing: 1.5, x: 400, y: 220, width: 120, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'L2', text: 'DEPARTMENT', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#595959', letterSpacing: 1.5, x: 400, y: 220, width: 120, height: 20, zIndex: 10 }),
   createTextObject({ name: 'V2', text: 'HISTORY OF TYPOGRAPHY', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 18, fontWeight: '600', color: '#111111', x: 530, y: 217, width: 370, height: 26, zIndex: 10 }),
-  createTextObject({ name: 'L3', text: 'SERIAL NO.', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#777777', letterSpacing: 1.5, x: 400, y: 270, width: 120, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'L3', text: 'SERIAL NO.', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#595959', letterSpacing: 1.5, x: 400, y: 270, width: 120, height: 20, zIndex: 10 }),
   createTextObject({ name: 'V3', text: 'CH-8001-ARCH-09', fontFamily: "'JetBrains Mono', monospace", fontSize: 18, fontWeight: '700', color: '#111111', x: 530, y: 267, width: 370, height: 26, zIndex: 10 }),
-  createTextObject({ name: 'L4', text: 'VALIDITY', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#777777', letterSpacing: 1.5, x: 400, y: 320, width: 120, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'L4', text: 'VALIDITY', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#595959', letterSpacing: 1.5, x: 400, y: 320, width: 120, height: 20, zIndex: 10 }),
   createTextObject({ name: 'V4', text: '2026 — PERPETUAL', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 18, fontWeight: '600', color: '#111111', x: 530, y: 317, width: 370, height: 26, zIndex: 10 }),
   createShapeObject('barcode', { name: 'Barcode', x: 60, y: 430, width: 260, height: 60, fill: '#111111', payload: 'CH-8001-09', showTextLabel: true, zIndex: 7 }),
-  createTextObject({ name: 'Footer Text', text: 'SWITZERLAND • OFFICIAL ARCHIVE REGISTRATION', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: '#999999', letterSpacing: 2, x: 400, y: 510, width: 500, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'Footer Text', text: 'SWITZERLAND • OFFICIAL ARCHIVE REGISTRATION', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: '#666666', letterSpacing: 2, x: 400, y: 510, width: 500, height: 20, zIndex: 10 }),
 ]);
 
 const docMinimalMonochromeExecutive: CanvasDocument = buildDoc('minimal_monochrome_exec', 'Monochrome Archival Card', 960, 600, '#111111', [
   createShapeObject('rect', { name: 'Dark Sheet', x: 20, y: 20, width: 920, height: 560, fill: '#141416', stroke: '#2e2e33', strokeWidth: 1.5, borderRadius: 0, zIndex: 1 }),
-  createTextObject({ name: 'Number', text: 'SPECIMEN 01 // ARCHIVE', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '700', color: '#737373', letterSpacing: 3, x: 60, y: 60, width: 840, height: 25, zIndex: 10 }),
+  createTextObject({ name: 'Number', text: 'SPECIMEN 01 // ARCHIVE', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '700', color: '#919191', letterSpacing: 3, x: 60, y: 60, width: 840, height: 25, zIndex: 10 }),
   createTextObject({ name: 'Title', text: '“Simplicity is about subtracting the obvious and adding the meaningful.”', fontFamily: "'Newsreader', Georgia, serif", fontSize: 32, fontStyle: 'italic', fontWeight: '400', color: '#f5f5f7', lineHeight: 1.45, x: 60, y: 150, width: 840, height: 160, zIndex: 10 }),
   createShapeObject('line', { name: 'Rule', x: 60, y: 360, width: 840, height: 1, fill: '#2e2e33', zIndex: 3 }),
   createTextObject({ name: 'Author', text: 'JOHN MAEDA — THE LAWS OF SIMPLICITY', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16, fontWeight: '700', color: '#a3a3a3', letterSpacing: 1.5, x: 60, y: 390, width: 840, height: 30, zIndex: 10 }),
-  createTextObject({ name: 'Colophon', text: 'Set in Newsreader and Plus Jakarta Sans. Hand-tuned proportional tracking.', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: '#525252', x: 60, y: 490, width: 840, height: 25, zIndex: 10 }),
+  createTextObject({ name: 'Colophon', text: 'Set in Newsreader and Plus Jakarta Sans. Hand-tuned proportional tracking.', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: '#8a8a8a', x: 60, y: 490, width: 840, height: 25, zIndex: 10 }),
 ]);
 
 const docMinimalGalleryCurator: CanvasDocument = buildDoc('minimal_gallery_curator', 'Gallery Curator Credential', 640, 960, '#f5f5f7', [
@@ -572,7 +572,7 @@ const docMinimalGalleryCurator: CanvasDocument = buildDoc('minimal_gallery_curat
   createTextObject({ name: 'Department', text: 'CURATOR OF CONTEMPORARY RETROSPECTIVES', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '700', color: '#71717a', letterSpacing: 1.5, align: 'center', x: 40, y: 685, width: 560, height: 25, zIndex: 10 }),
   createShapeObject('line', { name: 'Divider', x: 100, y: 740, width: 440, height: 1, fill: '#e4e4e7', zIndex: 3 }),
   createShapeObject('barcode', { name: 'Barcode', x: 180, y: 770, width: 280, height: 60, fill: '#09090b', payload: 'KUNST-026', showTextLabel: true, zIndex: 7 }),
-  createTextObject({ name: 'Access', text: 'EXHIBITIONS • ARCHIVES • VAULT ACCESS UNRESTRICTED', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: '#a1a1aa', align: 'center', letterSpacing: 2, x: 40, y: 860, width: 560, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'Access', text: 'EXHIBITIONS • ARCHIVES • VAULT ACCESS UNRESTRICTED', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: '#66666e', align: 'center', letterSpacing: 2, x: 40, y: 860, width: 560, height: 20, zIndex: 10 }),
 ]);
 
 const docMinimalStudioArchitect: CanvasDocument = buildDoc('minimal_studio_architect', 'Bauhaus 1928 Studio Card', 960, 600, '#f2ece4', [
@@ -588,7 +588,7 @@ const docMinimalStudioArchitect: CanvasDocument = buildDoc('minimal_studio_archi
 
 const docMinimalNordicLinen: CanvasDocument = buildDoc('minimal_nordic_linen', 'Nordic Paper Folio', 960, 600, '#eae6df', [
   createShapeObject('rounded-rect', { name: 'Linen Card', x: 20, y: 20, width: 920, height: 560, fill: '#f4f1ea', stroke: '#cfc9be', strokeWidth: 1.5, borderRadius: 12, zIndex: 1 }),
-  createTextObject({ name: 'Folio Ref', text: 'FOLIO NO. 12 • STOCKHOLM', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '700', color: '#8c857b', letterSpacing: 2, x: 70, y: 70, width: 400, height: 25, zIndex: 10 }),
+  createTextObject({ name: 'Folio Ref', text: 'FOLIO NO. 12 • STOCKHOLM', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '700', color: '#635d55', letterSpacing: 2, x: 70, y: 70, width: 400, height: 25, zIndex: 10 }),
   createTextObject({ name: 'Title', text: 'The Dignity of Natural Light', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 40, fontStyle: 'italic', fontWeight: '500', color: '#2b2926', x: 70, y: 130, width: 820, height: 55, zIndex: 10 }),
   createTextObject({ name: 'Body', text: 'In Scandinavian architecture, light is not merely illumination. It is an honored guest that visits briefly during the depths of winter and lingers gently through the endless summer nights.', fontFamily: "'Newsreader', Georgia, serif", fontSize: 22, color: '#3d3a36', lineHeight: 1.6, x: 70, y: 210, width: 800, height: 150, zIndex: 10 }),
   createShapeObject('line', { name: 'Hairline', x: 70, y: 400, width: 820, height: 1, fill: '#cfc9be', zIndex: 3 }),
@@ -602,7 +602,7 @@ const docMinimalNordicLinen: CanvasDocument = buildDoc('minimal_nordic_linen', '
 const docSchoolStudentCrest: CanvasDocument = buildDoc('school_student_crest', 'Academy Student Identity Card', 640, 960, '#f2ece4', [
   createShapeObject('rounded-rect', { name: 'ID Card Body', x: 20, y: 20, width: 600, height: 920, fill: '#fcfaf6', stroke: '#9c8167', strokeWidth: 3, borderRadius: 24, zIndex: 1 }),
   // Camel header strip
-  createShapeObject('rounded-rect', { name: 'Header Strip', x: 20, y: 20, width: 600, height: 140, fill: '#9c8167', borderRadius: 24, zIndex: 2 }),
+  createShapeObject('rounded-rect', { name: 'Header Strip', x: 20, y: 20, width: 600, height: 140, fill: '#6e5640', borderRadius: 24, zIndex: 2 }),
   createImageObject(ASSET_STICKERS.schoolCrest, { name: 'School Crest', x: 50, y: 40, width: 75, height: 95, zIndex: 6 }),
   createTextObject({ name: 'School Name', text: 'SERPONG ACADEMY', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 24, fontWeight: '700', color: '#ffffff', x: 140, y: 55, width: 440, height: 35, zIndex: 10 }),
   createTextObject({ name: 'School Tag', text: 'STUDENT IDENTITY CARD • 2026', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '700', color: '#eeddc8', x: 140, y: 95, width: 440, height: 25, zIndex: 10 }),
@@ -612,7 +612,7 @@ const docSchoolStudentCrest: CanvasDocument = buildDoc('school_student_crest', '
   createTextObject({ name: 'Label Name', text: 'NAME: GABRIELLA FLORENCE', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 20, fontWeight: '800', color: '#2b231c', x: 80, y: 660, width: 480, height: 30, zIndex: 10 }),
   createTextObject({ name: 'Label Reg', text: 'REGISTRATION: #4356-8367-SK', fontFamily: "'JetBrains Mono', monospace", fontSize: 14, fontWeight: '700', color: '#7a6048', x: 80, y: 700, width: 480, height: 25, zIndex: 10 }),
   createTextObject({ name: 'Label Dept', text: 'FACULTY: VISUAL ARTS & TYPOGRAPHY', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 15, fontWeight: '600', color: '#473729', x: 80, y: 735, width: 480, height: 25, zIndex: 10 }),
-  createTextObject({ name: 'Label Valid', text: 'VALID UNTIL: JULY 2028 • FULL ACCESS', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '700', color: '#9c8167', x: 80, y: 770, width: 480, height: 25, zIndex: 10 }),
+  createTextObject({ name: 'Label Valid', text: 'VALID UNTIL: JULY 2028 • FULL ACCESS', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '700', color: '#735c46', x: 80, y: 770, width: 480, height: 25, zIndex: 10 }),
   createShapeObject('barcode', { name: 'ID Barcode', x: 160, y: 820, width: 320, height: 65, fill: '#2b231c', payload: 'SERPONG-4356', showTextLabel: true, zIndex: 7 }),
 ]);
 
@@ -631,7 +631,7 @@ const docSchoolCampusLanyard: CanvasDocument = buildDoc('school_campus_lanyard',
 const docSchoolBookClub: CanvasDocument = buildDoc('school_book_club', 'Literary Society Membership Pass', 960, 600, '#eaf2ec', [
   createShapeObject('rounded-rect', { name: 'Society Pass', x: 20, y: 20, width: 920, height: 560, fill: '#f2f8f4', stroke: '#1b4332', strokeWidth: 3, borderRadius: 16, zIndex: 1 }),
   createTextObject({ name: 'Society Title', text: 'THE INKLINGS LITERARY SOCIETY', fontFamily: "'Playfair Display', Georgia, serif", fontSize: 28, fontWeight: '700', color: '#1b4332', x: 60, y: 60, width: 550, height: 45, zIndex: 10 }),
-  createTextObject({ name: 'Motto', text: 'FOUNDED FOR THE APPRECIATION OF TACTILE BOOKS & PHILOSOPHY', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#40916c', letterSpacing: 1, x: 65, y: 110, width: 550, height: 25, zIndex: 10 }),
+  createTextObject({ name: 'Motto', text: 'FOUNDED FOR THE APPRECIATION OF TACTILE BOOKS & PHILOSOPHY', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '700', color: '#28674a', letterSpacing: 1, x: 65, y: 110, width: 550, height: 25, zIndex: 10 }),
   createImageObject(ASSET_AVATARS.studentScholar, { name: 'Member Portrait', x: 640, y: 60, width: 240, height: 320, borderRadius: 12, zIndex: 5 }),
   // Fields
   createTextObject({ name: 'Member Name', text: 'MEMBER: ELEANOR VANE', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 22, fontWeight: '800', color: '#081c15', x: 65, y: 170, width: 550, height: 35, zIndex: 10 }),
@@ -639,7 +639,7 @@ const docSchoolBookClub: CanvasDocument = buildDoc('school_book_club', 'Literary
   createTextObject({ name: 'Favorite', text: 'GENRE FOCUS: 19th Century British Poetry & Continental Philosophy', fontFamily: "'Newsreader', Georgia, serif", fontSize: 16, fontStyle: 'italic', lineHeight: 1.35, color: '#1b4332', x: 65, y: 258, width: 550, height: 46, zIndex: 10 }),
   createTextObject({ name: 'Goal', text: 'ANNUAL READING TARGET: 40 WORKS COMPLETE', fontFamily: "'JetBrains Mono', monospace", fontSize: 14, fontWeight: '700', color: '#2d6a4f', x: 65, y: 315, width: 550, height: 25, zIndex: 10 }),
   createImageObject(ASSET_STICKERS.stampApproved, { name: 'Approved Seal', x: 65, y: 360, width: 130, height: 130, zIndex: 8 }),
-  createTextObject({ name: 'Seal Text', text: 'Certified active member with borrowing privileges at all collegiate libraries.', fontFamily: "'Newsreader', Georgia, serif", fontSize: 15, fontStyle: 'italic', color: '#40916c', x: 220, y: 410, width: 400, height: 40, zIndex: 10 }),
+  createTextObject({ name: 'Seal Text', text: 'Certified active member with borrowing privileges at all collegiate libraries.', fontFamily: "'Newsreader', Georgia, serif", fontSize: 15, fontStyle: 'italic', color: '#28674a', x: 220, y: 410, width: 400, height: 40, zIndex: 10 }),
   createShapeObject('barcode', { name: 'Barcode', x: 640, y: 410, width: 240, height: 60, fill: '#1b4332', payload: 'INK-0482', showTextLabel: true, zIndex: 7 }),
 ]);
 
@@ -679,11 +679,11 @@ const docPinterestKyoto: CanvasDocument = buildDoc('pinterest_kyoto', 'Kyoto 198
   createTextObject({ name: 'Header French', text: "EXPOSITION D'ART MODERNE JAPONAIS // KYOTO", fontFamily: "'Funnel Sans', sans-serif", fontSize: 13, fontWeight: '700', color: '#2b2622', letterSpacing: 3, x: 40, y: 46, width: 620, height: 24, align: 'center', zIndex: 10 }),
   createImageObject(ASSET_POSTER_ART.kyoto1984, { name: 'Kyoto Sun Art', x: 60, y: 80, width: 580, height: 640, borderRadius: 0, zIndex: 5 }),
   createTextObject({ name: 'Kyoto Title', text: '京都 • 1984', fontFamily: "'Murecho', sans-serif", fontSize: 33, fontWeight: '900', color: '#2b2622', letterSpacing: 13, x: 60, y: 588, width: 580, height: 42, align: 'center', zIndex: 10 }),
-  createTextObject({ name: 'Museum Subtitle', text: 'KYOTO NATIONAL MUSEUM OF MODERN ART', fontFamily: "'Funnel Sans', sans-serif", fontSize: 12, fontWeight: '600', color: '#7a6f66', letterSpacing: 4, x: 60, y: 632, width: 580, height: 22, align: 'center', zIndex: 10 }),
+  createTextObject({ name: 'Museum Subtitle', text: 'KYOTO NATIONAL MUSEUM OF MODERN ART', fontFamily: "'Funnel Sans', sans-serif", fontSize: 12, fontWeight: '600', color: '#5c534b', letterSpacing: 4, x: 60, y: 632, width: 580, height: 22, align: 'center', zIndex: 10 }),
   createTextObject({ name: 'Exhibition Dates', text: '14 AVRIL — 28 MAI 1984 • GALERIE NATIONALE DE KYOTO', fontFamily: "'Murecho', sans-serif", fontSize: 14, fontWeight: '800', color: '#c83e2b', letterSpacing: 2.5, x: 40, y: 735, width: 620, height: 30, align: 'center', zIndex: 10 }),
   createTextObject({ name: 'Curator Note', text: '“Une méditation visuelle sur les estampes traditionnelles et la sérigraphie géométrique moderne.”', fontFamily: "'Newsreader', Georgia, serif", fontSize: 16, fontStyle: 'italic', color: '#574f48', x: 70, y: 775, width: 560, height: 50, align: 'center', zIndex: 10 }),
   createShapeObject('barcode', { name: 'Archive Barcode', x: 230, y: 835, width: 240, height: 50, fill: '#2b2622', payload: 'KYOTO-1984', showTextLabel: true, zIndex: 7 }),
-  createTextObject({ name: 'Footer Colophon', text: 'ARCHIVAL PRINT NO. 482 // AESTHETIC CARD STUDIO COLLECTION', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: '600', color: '#8c8075', letterSpacing: 2, x: 40, y: 900, width: 620, height: 20, align: 'center', zIndex: 10 }),
+  createTextObject({ name: 'Footer Colophon', text: 'ARCHIVAL PRINT NO. 482 // AESTHETIC CARD STUDIO COLLECTION', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: '600', color: '#685e55', letterSpacing: 2, x: 40, y: 900, width: 620, height: 20, align: 'center', zIndex: 10 }),
 ]);
 
 const docPinterestBauhaus: CanvasDocument = buildDoc('pinterest_bauhaus', 'Bauhaus Dessau 1923 Poster', 700, 980, '#ebe5d8', [
@@ -691,9 +691,9 @@ const docPinterestBauhaus: CanvasDocument = buildDoc('pinterest_bauhaus', 'Bauha
   createTextObject({ name: 'Bauhaus Top Bar', text: 'STAATLICHES BAUHAUS WEIMAR // 1919-1923', fontFamily: "'Funnel Sans', sans-serif", fontSize: 15, fontWeight: '900', color: '#1a1a1a', letterSpacing: 4, x: 40, y: 44, width: 620, height: 28, zIndex: 10 }),
   createImageObject(ASSET_POSTER_ART.bauhaus1923, { name: 'Constructivist Art', x: 50, y: 80, width: 600, height: 650, zIndex: 5 }),
   createTextObject({ name: 'Bauhaus Wordmark', text: 'BAUHAUS', fontFamily: "'Funnel Sans', sans-serif", fontSize: 44, fontWeight: '900', lineHeight: 1.05, color: '#1a1a1a', letterSpacing: 2, x: 130, y: 598, width: 480, height: 50, zIndex: 10 }),
-  createTextObject({ name: 'Dessau Subhead', text: 'DESSAU • WEIMAR 1923', fontFamily: "'Funnel Sans', sans-serif", fontSize: 18, fontWeight: '700', color: '#c92a2a', letterSpacing: 6, x: 130, y: 648, width: 480, height: 28, zIndex: 10 }),
+  createTextObject({ name: 'Dessau Subhead', text: 'DESSAU • WEIMAR 1923', fontFamily: "'Funnel Sans', sans-serif", fontSize: 18, fontWeight: '700', color: '#b02222', letterSpacing: 6, x: 130, y: 648, width: 480, height: 28, zIndex: 10 }),
   createTextObject({ name: 'Manifesto Headline', text: 'KUNST UND TECHNIK — EINE NEUE EINHEIT', fontFamily: "'Funnel Sans', sans-serif", fontSize: 20, fontWeight: '900', color: '#1a1a1a', letterSpacing: 2, x: 50, y: 745, width: 600, height: 35, zIndex: 10 }),
-  createTextObject({ name: 'Master Names', text: 'LEITUNG: WALTER GROPIUS • MEISTER: WASSILY KANDINSKY, PAUL KLEE, LÁSZLÓ MOHOLY-NAGY', fontFamily: "'Funnel Sans', sans-serif", fontSize: 12, fontWeight: '700', color: '#c92a2a', letterSpacing: 1.5, x: 50, y: 785, width: 600, height: 30, zIndex: 10 }),
+  createTextObject({ name: 'Master Names', text: 'LEITUNG: WALTER GROPIUS • MEISTER: WASSILY KANDINSKY, PAUL KLEE, LÁSZLÓ MOHOLY-NAGY', fontFamily: "'Funnel Sans', sans-serif", fontSize: 12, fontWeight: '700', color: '#b02222', letterSpacing: 1.5, x: 50, y: 785, width: 600, height: 30, zIndex: 10 }),
   createTextObject({ name: 'Exhibition Location', text: 'AUSSTELLUNG WEIMAR / DESSAU • KATALOG PREIS 2 GOLDMARK • ARCHIV DER MODERNE', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: '600', color: '#4a4a4a', letterSpacing: 1, x: 50, y: 822, width: 455, height: 32, zIndex: 10 }),
   createImageObject(ASSET_STICKERS.stampApproved, { name: 'Bauhaus Seal', x: 520, y: 835, width: 110, height: 110, zIndex: 8 }),
   createShapeObject('barcode', { name: 'Barcode', x: 50, y: 865, width: 220, height: 50, fill: '#1a1a1a', payload: 'BAUHAUS-23', showTextLabel: true, zIndex: 7 }),
@@ -701,13 +701,13 @@ const docPinterestBauhaus: CanvasDocument = buildDoc('pinterest_bauhaus', 'Bauha
 
 const docPinterestFrenchCinema: CanvasDocument = buildDoc('pinterest_french_cinema', 'Nouvelle Vague French Cinema Poster', 700, 980, '#17181c', [
   createShapeObject('rect', { name: 'Poster Background', x: 20, y: 20, width: 660, height: 940, fill: '#17181c', stroke: '#e63946', strokeWidth: 1.5, zIndex: 1 }),
-  createTextObject({ name: 'Cinémathèque Header', text: 'CINÉMATHÈQUE FRANÇAISE // RÉTROSPECTIVE OFFICIELLE', fontFamily: "'Funnel Sans', sans-serif", fontSize: 13, fontWeight: '800', color: '#e63946', letterSpacing: 4, x: 40, y: 46, width: 620, height: 24, align: 'center', zIndex: 10 }),
+  createTextObject({ name: 'Cinémathèque Header', text: 'CINÉMATHÈQUE FRANÇAISE // RÉTROSPECTIVE OFFICIELLE', fontFamily: "'Funnel Sans', sans-serif", fontSize: 13, fontWeight: '800', color: '#f05a65', letterSpacing: 4, x: 40, y: 46, width: 620, height: 24, align: 'center', zIndex: 10 }),
   createImageObject(ASSET_POSTER_ART.frenchCinema, { name: 'Cinema 35mm Art', x: 50, y: 80, width: 600, height: 650, zIndex: 5 }),
   createTextObject({ name: 'Cinema Heading', text: 'NOUVELLE VAGUE', fontFamily: "'Murecho', sans-serif", fontSize: 38, fontWeight: '900', color: '#f5eedc', letterSpacing: 3, x: 50, y: 566, width: 600, height: 48, align: 'center', zIndex: 10 }),
-  createTextObject({ name: 'Cinema Archive Line', text: 'CINÉMATHÈQUE FRANÇAISE • 1965', fontFamily: "'Funnel Sans', sans-serif", fontSize: 15, fontWeight: '700', color: '#e63946', letterSpacing: 7, x: 50, y: 616, width: 600, height: 24, align: 'center', zIndex: 10 }),
+  createTextObject({ name: 'Cinema Archive Line', text: 'CINÉMATHÈQUE FRANÇAISE • 1965', fontFamily: "'Funnel Sans', sans-serif", fontSize: 15, fontWeight: '700', color: '#f05a65', letterSpacing: 7, x: 50, y: 616, width: 600, height: 24, align: 'center', zIndex: 10 }),
   createTextObject({ name: 'Cinema Axiom', text: '“Le cinéma, c’est vingt-quatre fois la vérité par seconde.”', fontFamily: "'Newsreader', Georgia, serif", fontSize: 14, fontStyle: 'italic', color: '#9e9aa8', x: 60, y: 648, width: 580, height: 30, align: 'center', zIndex: 10 }),
   createTextObject({ name: 'Film Title Block', text: 'NOUVELLE VAGUE • PARIS 1965', fontFamily: "'Murecho', sans-serif", fontSize: 24, fontWeight: '900', color: '#f5eedc', letterSpacing: 4, x: 40, y: 745, width: 620, height: 35, align: 'center', zIndex: 10 }),
-  createTextObject({ name: 'Directors line', text: 'JEAN-LUC GODARD • FRANÇOIS TRUFFAUT • ÉRIC ROHMER • AGNÈS VARDA', fontFamily: "'Funnel Sans', sans-serif", fontSize: 12, fontWeight: '700', color: '#e63946', letterSpacing: 2.5, x: 40, y: 785, width: 620, height: 26, align: 'center', zIndex: 10 }),
+  createTextObject({ name: 'Directors line', text: 'JEAN-LUC GODARD • FRANÇOIS TRUFFAUT • ÉRIC ROHMER • AGNÈS VARDA', fontFamily: "'Funnel Sans', sans-serif", fontSize: 12, fontWeight: '700', color: '#f05a65', letterSpacing: 2.5, x: 40, y: 785, width: 620, height: 26, align: 'center', zIndex: 10 }),
   createTextObject({ name: 'Godard Quote', text: '“Le cinéma n’est pas une reproduction de la réalité, c’est un oubli de la réalité.”', fontFamily: "'Newsreader', Georgia, serif", fontSize: 16, fontStyle: 'italic', color: '#c4bfb6', x: 60, y: 820, width: 580, height: 45, align: 'center', zIndex: 10 }),
   createShapeObject('barcode', { name: 'Film Ticket Barcode', x: 230, y: 875, width: 240, height: 50, fill: '#f5eedc', payload: 'CINEMA-1965', showTextLabel: true, zIndex: 7 }),
 ]);
@@ -737,7 +737,7 @@ const docPinterestPolaroid: CanvasDocument = buildDoc('pinterest_polaroid', 'Sum
   createTextObject({ name: 'Polaroid 2 Caption', text: 'july 14, 1998', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '600', color: '#8d0d22', x: 352, y: 335, width: 196, height: 24, align: 'center', rotation: 4, zIndex: 7 }),
   createShapeObject('washi-tape', { name: 'Washi Tape 2', x: 420, y: 95, width: 90, height: 24, fill: '#ffb3c1', opacity: 0.85, rotation: 8, zIndex: 12 }),
 
-  createTextObject({ name: 'Location Tag', text: 'PROVENCE • CARTE POSTALE NO. 04', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '700', color: '#a47148', letterSpacing: 2, x: 580, y: 75, width: 340, height: 24, zIndex: 10 }),
+  createTextObject({ name: 'Location Tag', text: 'PROVENCE • CARTE POSTALE NO. 04', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '700', color: '#875832', letterSpacing: 2, x: 580, y: 75, width: 340, height: 24, zIndex: 10 }),
   createTextObject({ name: 'Handwritten Title', text: 'Summer in the South of France', fontFamily: "'Newsreader', Georgia, serif", fontSize: 32, fontStyle: 'italic', fontWeight: '700', color: '#2b2118', x: 580, y: 110, width: 340, height: 80, zIndex: 10 }),
   createShapeObject('line', { name: 'Divider', x: 580, y: 200, width: 320, height: 1.5, fill: '#d4c2b0', zIndex: 8 }),
   createTextObject({ name: 'Editorial Quote', text: '“We had nothing to lose, everything to discover, and a whole endless summer ahead of us under the azure sky.”', fontFamily: "'Newsreader', Georgia, serif", fontSize: 18, fontStyle: 'italic', color: '#4a3b2c', lineHeight: 1.5, x: 580, y: 220, width: 320, height: 130, zIndex: 10 }),
@@ -745,7 +745,7 @@ const docPinterestPolaroid: CanvasDocument = buildDoc('pinterest_polaroid', 'Sum
 
   createImageObject(ASSET_STICKERS.stampApproved, { name: 'Postal Stamp', x: 790, y: 440, width: 100, height: 100, rotation: -8, zIndex: 9 }),
   createShapeObject('barcode', { name: 'Archive Barcode', x: 60, y: 490, width: 220, height: 50, fill: '#4a3b2c', payload: 'PROVENCE-98', showTextLabel: true, zIndex: 8 }),
-  createTextObject({ name: 'Archive Stamp', text: 'ARCHIVED AT BIBLIOTHÈQUE DE MARSEILLE', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: '600', color: '#9c826b', letterSpacing: 1.5, x: 300, y: 510, width: 440, height: 24, zIndex: 10 }),
+  createTextObject({ name: 'Archive Stamp', text: 'ARCHIVED AT BIBLIOTHÈQUE DE MARSEILLE', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: '600', color: '#755e49', letterSpacing: 1.5, x: 300, y: 510, width: 440, height: 24, zIndex: 10 }),
 ]);
 
 const docPinterestVinyl: CanvasDocument = buildDoc('pinterest_vinyl', 'Midnights Vinyl & Spotify Lyric Card', 1080, 1080, '#0a0c10', [
@@ -754,7 +754,7 @@ const docPinterestVinyl: CanvasDocument = buildDoc('pinterest_vinyl', 'Midnights
   createTextObject({ name: 'Vinyl Speed', text: 'SIDE A • 33 RPM', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: '700', color: '#6e4b1f', letterSpacing: 2.5, x: 672, y: 274, width: 176, height: 18, align: 'center', zIndex: 4 }),
   createTextObject({ name: 'Vinyl Label Title', text: 'Aesthetic Card Studio', fontFamily: "'Newsreader', Georgia, serif", fontSize: 13, fontStyle: 'italic', fontWeight: '700', color: '#2b1a09', x: 672, y: 294, width: 176, height: 22, align: 'center', zIndex: 4 }),
   createTextObject({ name: 'Vinyl Fidelity', text: 'STEREO HIGH FIDELITY', fontFamily: "'Funnel Sans', sans-serif", fontSize: 9, fontWeight: '700', color: '#6e4b1f', letterSpacing: 1, x: 682, y: 360, width: 156, height: 16, align: 'center', zIndex: 4 }),
-  createTextObject({ name: 'Vinyl Catalog No', text: 'RECORD NO. 2026-PINTEREST', fontFamily: "'JetBrains Mono', monospace", fontSize: 8, fontWeight: '600', color: '#9c7a45', x: 682, y: 377, width: 156, height: 15, align: 'center', zIndex: 4 }),
+  createTextObject({ name: 'Vinyl Catalog No', text: 'RECORD NO. 2026-PINTEREST', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: '600', color: '#6e4b1f', x: 682, y: 377, width: 156, height: 15, align: 'center', zIndex: 4 }),
   createShapeObject('rounded-rect', { name: 'Album Cover Frame', x: 80, y: 90, width: 480, height: 480, fill: '#181d26', stroke: '#2e3746', strokeWidth: 1.5, borderRadius: 16, zIndex: 4 }),
   createImageObject(ASSET_POSTER_ART.polaroidSummerPhoto, { name: 'Album Artwork Photo', x: 96, y: 106, width: 448, height: 448, borderRadius: 12, zIndex: 5 }),
 
@@ -807,18 +807,18 @@ const docPinterestMatcha: CanvasDocument = buildDoc('pinterest_matcha', 'Tokyo M
 
 const docPinterestFrenchRiviera: CanvasDocument = buildDoc('pinterest_french_riviera', 'French Riviera • Côte d’Azur Editorial', 700, 980, '#fcf8f2', [
   createShapeObject('rect', { name: 'Ecru Linen Mat', x: 20, y: 20, width: 660, height: 940, fill: '#fbf6ee', stroke: '#c76a4f', strokeWidth: 1.5, zIndex: 1, locked: true }),
-  createTextObject({ name: 'Top Header', text: 'REVUE MÉDITERRANÉENNE // ÉDITION D’ÉTÉ NO. 14', fontFamily: "'Funnel Sans', sans-serif", fontSize: 12, fontWeight: '700', color: '#c76a4f', align: 'center', letterSpacing: 4, x: 40, y: 45, width: 620, height: 25, zIndex: 10 }),
+  createTextObject({ name: 'Top Header', text: 'REVUE MÉDITERRANÉENNE // ÉDITION D’ÉTÉ NO. 14', fontFamily: "'Funnel Sans', sans-serif", fontSize: 12, fontWeight: '700', color: '#a14a32', align: 'center', letterSpacing: 4, x: 40, y: 45, width: 620, height: 25, zIndex: 10 }),
   createImageObject(ASSET_POSTER_ART.frenchRivieraVilla, { name: 'Terracotta Villa Art', x: 60, y: 85, width: 580, height: 580, borderRadius: 8, zIndex: 5 }),
   createTextObject({ name: 'Villa Plate Title', text: 'Saint-Tropez', fontFamily: "'Newsreader', Georgia, serif", fontSize: 32, fontStyle: 'italic', fontWeight: '700', color: '#ffffff', x: 160, y: 536, width: 380, height: 42, align: 'center', zIndex: 6 }),
   createTextObject({ name: 'Villa Plate Caption', text: "CÔTE D'AZUR // ÉTÉ 1976", fontFamily: "'Funnel Sans', sans-serif", fontSize: 12, fontWeight: '700', color: '#f4ede4', letterSpacing: 3, x: 160, y: 580, width: 380, height: 22, align: 'center', zIndex: 6 }),
 
   createTextObject({ name: 'Main Title', text: 'CÔTE D’AZUR', fontFamily: "'Murecho', sans-serif", fontSize: 44, fontWeight: '900', lineHeight: 1.05, color: '#2b1e16', align: 'center', letterSpacing: 6, x: 40, y: 690, width: 620, height: 55, zIndex: 10 }),
-  createTextObject({ name: 'Subhead', text: 'SAINT-TROPEZ • ANTIBES • VILLEFRANCHE-SUR-MER', fontFamily: "'Funnel Sans', sans-serif", fontSize: 13, fontWeight: '700', color: '#c76a4f', align: 'center', letterSpacing: 3, x: 40, y: 745, width: 620, height: 26, zIndex: 10 }),
+  createTextObject({ name: 'Subhead', text: 'SAINT-TROPEZ • ANTIBES • VILLEFRANCHE-SUR-MER', fontFamily: "'Funnel Sans', sans-serif", fontSize: 13, fontWeight: '700', color: '#a14a32', align: 'center', letterSpacing: 3, x: 40, y: 745, width: 620, height: 26, zIndex: 10 }),
   createTextObject({ name: 'Quote', text: '“Sous la lumière dorée du Midi, chaque instant a la couleur du bonheur et le parfum des pins maritimes.”', fontFamily: "'Newsreader', Georgia, serif", fontSize: 16, fontStyle: 'italic', color: '#523d32', align: 'center', lineHeight: 1.45, x: 50, y: 780, width: 600, height: 55, zIndex: 10 }),
 
   createImageObject(ASSET_STICKERS.stampApproved, { name: 'Gold Riviera Seal', x: 510, y: 840, width: 110, height: 110, zIndex: 9 }),
   createShapeObject('barcode', { name: 'Library Barcode', x: 80, y: 865, width: 240, height: 50, fill: '#2b1e16', payload: 'RIVIERA-76', showTextLabel: true, zIndex: 8 }),
-  createTextObject({ name: 'Edition Reg', text: 'ÉDITIONS DU SOLEIL • PARIS, 1976', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '600', color: '#8c6b5b', letterSpacing: 2, x: 80, y: 920, width: 340, height: 22, zIndex: 10 }),
+  createTextObject({ name: 'Edition Reg', text: 'ÉDITIONS DU SOLEIL • PARIS, 1976', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '600', color: '#705346', letterSpacing: 2, x: 80, y: 920, width: 340, height: 22, zIndex: 10 }),
 ]);
 
 const docPinterestY2kAura: CanvasDocument = buildDoc('pinterest_y2k_aura', 'Y2K Aura & Angel Number 777', 640, 960, '#0c0814', [
@@ -865,11 +865,11 @@ const docPinterestTokyoBoarding: CanvasDocument = buildDoc('pinterest_tokyo_boar
   createTextObject({ name: 'From Code', text: 'TOKYO (HND)', fontFamily: "'Murecho', sans-serif", fontSize: 24, fontWeight: '900', color: '#0a2540', x: 80, y: 290, width: 200, height: 32, zIndex: 10 }),
   createTextObject({ name: 'Arrow', text: '✈ ➔', fontFamily: "'JetBrains Mono', monospace", fontSize: 24, fontWeight: '700', color: '#c1121f', align: 'center', x: 290, y: 292, width: 100, height: 30, zIndex: 10 }),
   createTextObject({ name: 'To Code', text: 'PARIS (CDG)', fontFamily: "'Murecho', sans-serif", fontSize: 24, fontWeight: '900', color: '#0a2540', align: 'right', x: 400, y: 290, width: 200, height: 32, zIndex: 10 }),
-  createTextObject({ name: 'Dep Time', text: 'BOARDING: 08:45 AM • OCT 15, 2026', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '700', color: '#64748b', align: 'center', letterSpacing: 1, x: 80, y: 330, width: 520, height: 20, zIndex: 10 }),
+  createTextObject({ name: 'Dep Time', text: 'BOARDING: 08:45 AM • OCT 15, 2026', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: '700', color: '#475569', align: 'center', letterSpacing: 1, x: 80, y: 330, width: 520, height: 20, zIndex: 10 }),
 
   createShapeObject('barcode', { name: 'Ticket Barcode Strip', x: 50, y: 390, width: 380, height: 70, fill: '#0a2540', payload: 'AF-275-HND', showTextLabel: true, zIndex: 8 }),
   createImageObject(ASSET_STICKERS.stampApproved, { name: 'Immigration Stamp', x: 460, y: 380, width: 130, height: 130, rotation: 12, zIndex: 9 }),
-  createTextObject({ name: 'Electronic Ticket Note', text: 'ELECTRONIC TICKET PASSENGER COUPON • NON-TRANSFERABLE', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: '600', color: '#94a3b8', letterSpacing: 2, x: 50, y: 525, width: 580, height: 22, zIndex: 10 }),
+  createTextObject({ name: 'Electronic Ticket Note', text: 'ELECTRONIC TICKET PASSENGER COUPON • NON-TRANSFERABLE', fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: '600', color: '#526073', letterSpacing: 2, x: 50, y: 525, width: 580, height: 22, zIndex: 10 }),
 
   createTextObject({ name: 'Stub Title', text: 'BOARDING PASS', fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: '800', color: '#0a2540', letterSpacing: 1.5, x: 690, y: 115, width: 230, height: 24, zIndex: 10 }),
   createTextObject({ name: 'Stub Pass', text: 'VALENTINI / D.', fontFamily: "'JetBrains Mono', monospace", fontSize: 15, fontWeight: '800', color: '#0a2540', x: 690, y: 145, width: 230, height: 24, zIndex: 10 }),

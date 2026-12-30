@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Search, Book, Music, X, Loader2, ArrowRight } from './icons/faIcons';
+import { sanitizeUrl } from '../services/schemaValidator';
 
 export interface BookResult {
   type: 'book';
@@ -106,13 +107,23 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
         );
         if (!res.ok) throw new Error('Failed to query Open Library API');
         const data = await res.json();
-        const mapped: BookResult[] = (data.docs || []).slice(0, 8).map((doc: any) => ({
+        const mapped: BookResult[] = (Array.isArray(data?.docs) ? data.docs : []).slice(0, 8).map((doc: any) => ({
           type: 'book',
-          title: doc.title || 'Untitled Book',
-          author: doc.author_name?.[0] || 'Unknown Author',
-          year: doc.first_publish_year ? String(doc.first_publish_year) : undefined,
-          coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : undefined,
-          firstSentence: Array.isArray(doc.first_sentence) ? doc.first_sentence[0] : doc.first_sentence,
+          title: typeof doc?.title === 'string' && doc.title ? doc.title.slice(0, 200) : 'Untitled Book',
+          author: Array.isArray(doc?.author_name) && typeof doc.author_name[0] === 'string'
+            ? doc.author_name[0].slice(0, 120)
+            : typeof doc?.author_name === 'string'
+              ? doc.author_name.slice(0, 120)
+              : 'Unknown Author',
+          year: doc?.first_publish_year ? String(doc.first_publish_year).slice(0, 10) : undefined,
+          coverUrl: typeof doc?.cover_i === 'number' || typeof doc?.cover_i === 'string'
+            ? sanitizeUrl(`https://covers.openlibrary.org/b/id/${encodeURIComponent(String(doc.cover_i))}-M.jpg`, '') || undefined
+            : undefined,
+          firstSentence: Array.isArray(doc?.first_sentence) && typeof doc.first_sentence[0] === 'string'
+            ? doc.first_sentence[0].slice(0, 500)
+            : typeof doc?.first_sentence === 'string'
+              ? doc.first_sentence.slice(0, 500)
+              : undefined,
         }));
         setResults(mapped);
       } else {
@@ -122,13 +133,15 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
         );
         if (!res.ok) throw new Error('Failed to query iTunes Search API');
         const data = await res.json();
-        const mapped: SongResult[] = (data.results || []).slice(0, 8).map((track: any) => ({
+        const mapped: SongResult[] = (Array.isArray(data?.results) ? data.results : []).slice(0, 8).map((track: any) => ({
           type: 'song',
-          title: track.trackName || 'Untitled Track',
-          artist: track.artistName || 'Unknown Artist',
-          album: track.collectionName,
-          year: track.releaseDate ? track.releaseDate.substring(0, 4) : undefined,
-          artworkUrl: track.artworkUrl100 ? track.artworkUrl100.replace('100x100bb', '600x600bb') : undefined,
+          title: typeof track?.trackName === 'string' && track.trackName ? track.trackName.slice(0, 200) : 'Untitled Track',
+          artist: typeof track?.artistName === 'string' && track.artistName ? track.artistName.slice(0, 120) : 'Unknown Artist',
+          album: typeof track?.collectionName === 'string' ? track.collectionName.slice(0, 200) : undefined,
+          year: typeof track?.releaseDate === 'string' ? track.releaseDate.slice(0, 4) : undefined,
+          artworkUrl: typeof track?.artworkUrl100 === 'string'
+            ? sanitizeUrl(track.artworkUrl100.replace('100x100bb', '600x600bb'), '') || undefined
+            : undefined,
         }));
         setResults(mapped);
       }
@@ -249,7 +262,7 @@ export const MediaImportModal: React.FC<MediaImportModalProps> = ({
         </form>
 
         {/* Results Area */}
-        <div className="flex-1 max-h-72 overflow-y-auto px-3 pb-3 flex flex-col gap-2">
+        <div className="flex-1 max-h-72 overflow-y-auto overscroll-contain px-3 pb-3 flex flex-col gap-2">
           {error && (
             <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-xs">
               {error}

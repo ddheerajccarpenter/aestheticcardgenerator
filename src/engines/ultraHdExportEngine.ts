@@ -54,13 +54,17 @@ export async function exportPureCardUltraHD(
     await document.fonts.ready;
   }
 
+  if (!Number.isFinite(logicalWidth) || !Number.isFinite(logicalHeight) || logicalWidth <= 0 || logicalHeight <= 0) {
+    throw new Error('Invalid canvas dimensions for export.');
+  }
+
   const targetLongEdge = TIER_LONG_EDGE[tier];
   const currentLongEdge = Math.max(logicalWidth, logicalHeight);
   const desiredScale = targetLongEdge / currentLongEdge;
 
-  // 2. Check hardware max canvas dimension so 16K never crashes mobile/laptop GPUs
+  // 2. Check hardware max canvas dimension and safe pixel area so 16K never OOM-crashes GPUs
   const maxSafeDim = detectMaxCanvasDimension();
-  const maxSafeArea = Math.min(maxSafeDim * maxSafeDim, MAX_SAFE_CANVAS_AREA * 4);
+  const maxSafeArea = Math.min(maxSafeDim * maxSafeDim, MAX_SAFE_CANVAS_AREA);
   const areaScale = Math.sqrt(maxSafeArea / Math.max(1, logicalWidth * logicalHeight));
   const safeScale = Math.min(
     desiredScale,
@@ -69,8 +73,8 @@ export async function exportPureCardUltraHD(
     areaScale
   );
 
-  const exportWidth = Math.round(logicalWidth * safeScale);
-  const exportHeight = Math.round(logicalHeight * safeScale);
+  const exportWidth = Math.max(1, Math.round(logicalWidth * safeScale));
+  const exportHeight = Math.max(1, Math.round(logicalHeight * safeScale));
 
   const offscreen = document.createElement('canvas');
   offscreen.width = exportWidth;

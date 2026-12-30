@@ -60,6 +60,7 @@ import { restoreSavedCustomFonts } from './services/customFontManager';
 import { AmbientAtmosphereLayer } from './components/AmbientAtmosphereLayer';
 import { StudioCompanion } from './components/StudioCompanion';
 import { installContentProtection } from './utils/contentProtection';
+import { safeSessionStorageSet } from './services/storageManager';
 
 export interface AppProps {
   initialPath?: string;
@@ -179,7 +180,7 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
       }
     };
 
-    const isReduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isReduced = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
     if (typeof document === 'undefined' || !(document as any).startViewTransition || isReduced) {
       setTheme(nextTheme);
       dispatchThemeEvent(nextTheme);
@@ -222,7 +223,7 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
           pseudoElement: '::view-transition-new(root)',
         }
       );
-    });
+    }).catch(() => {});
   };
 
   // Full browser navigation: reloads on every navigation for multi-page behavior
@@ -246,7 +247,7 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
   }, []);
 
   const handleOpenEditorWithTemplate = (template: CardTemplate) => {
-    sessionStorage.setItem('aesthetic_card_studio_selected_template', template.id);
+    safeSessionStorageSet('aesthetic_card_studio_selected_template', template.id);
     const targetPath = template.canvasDoc?.objects?.length ? '/canvas' : '/create';
     window.location.href = `${targetPath}?template=${encodeURIComponent(template.id)}`;
   };
@@ -537,7 +538,7 @@ export const App: React.FC<AppProps> = ({ initialPath = '/' }) => {
             </div>
 
             {/* Quick Actions List */}
-            <div className="p-3 flex flex-col gap-1 max-h-96 overflow-y-auto text-xs">
+            <div className="p-3 flex flex-col gap-1 max-h-96 overflow-y-auto overscroll-contain text-xs">
               {commandQuery.trim() && matchingTemplatesInCommand.length === 0 && (
                 <div className="px-3 py-3 text-center text-xs text-[var(--app-text-muted)]">
                   No matching cards for &ldquo;{commandQuery.trim()}&rdquo;

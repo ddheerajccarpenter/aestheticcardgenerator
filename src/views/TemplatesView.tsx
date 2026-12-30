@@ -20,6 +20,7 @@ import { getTemplateAspectRatio } from '../utils/templateAspectRatio';
 import { LazyTemplateCard } from '../components/LazyTemplateCard';
 import { getTemplateAmbientTones } from '../utils/templateAmbient';
 import { setAmbientTones, setAmbientEnabled, getAmbientState } from '../engines/ambientAtmosphere';
+import { getCardGlowStyle } from '../utils/cardGlow';
 import {
   animateSpringPop,
   handleTiltPointerLeave,
@@ -330,7 +331,8 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                   key={template.id}
                   data-template-id={template.id}
                   data-reveal-card
-                  className="break-inside-avoid mb-5 template-ambient-card group flex flex-col overflow-hidden rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] transition-colors"
+                  style={getCardGlowStyle(template)}
+                  className="break-inside-avoid mb-5 template-ambient-card card-glow-frame group flex flex-col overflow-hidden rounded-[20px] bg-[var(--app-surface)] transition-colors"
                 >
                   <a
                     href={`/card/${template.id}`}
@@ -340,7 +342,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                     className="card-tilt-surface block"
                   >
                     <div className="p-3 pb-0">
-                      <LazyTemplateCard aspectRatio={getTemplateAspectRatio(template)} eager={index < 6} className="card-tilt-glint w-full overflow-hidden rounded-sm border border-[var(--app-border-subtle)] card-artwork-zoom">
+                      <LazyTemplateCard aspectRatio={getTemplateAspectRatio(template)} eager={index < 6} className="card-tilt-glint w-full overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom">
                         <UnifiedCardThumbnail
                           template={template}
                           isLight={isLight}

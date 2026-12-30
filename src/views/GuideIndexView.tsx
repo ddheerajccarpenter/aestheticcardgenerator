@@ -4,6 +4,7 @@ import { updatePageSEO } from '../utils/seo';
 import { SquareDuotoneIcon } from '../components/SquareDuotoneIcon';
 import { GUIDE_ARTICLES } from '../data/guides';
 import { AdSlot } from '../components/AdSlot';
+import { getCardGlowStyle } from '../utils/cardGlow';
 import {
   animateSpringPop,
   handleTiltPointerLeave,
@@ -374,8 +375,9 @@ export const GuideIndexView: React.FC<GuideIndexViewProps> = ({
                   style={{
                     backgroundColor: spread.rightPage.sampleCard.bg,
                     color: spread.rightPage.sampleCard.ink,
+                    ...getCardGlowStyle({ theme: { bg: spread.rightPage.sampleCard.bg, ink: spread.rightPage.sampleCard.ink } }),
                   }}
-                  className="card-tilt-surface card-tilt-glint p-6 rounded-xl border border-black/15 shadow-xl my-4 relative overflow-hidden flex flex-col justify-between min-h-[220px]"
+                  className="card-tilt-surface card-tilt-glint card-glow-frame p-6 rounded-xl outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 my-4 relative overflow-hidden flex flex-col justify-between min-h-[220px]"
                 >
                   <div className="absolute inset-0 card-noise opacity-30 pointer-events-none" />
 
@@ -450,7 +452,8 @@ export const GuideIndexView: React.FC<GuideIndexViewProps> = ({
                 key={article.slug}
                 data-reveal-card
                 href={article.path}
-                className="studio-panel group flex flex-col justify-between gap-2 p-4 card-editorial-hover"
+                style={getCardGlowStyle()}
+                className="studio-panel card-glow-frame group flex flex-col justify-between gap-2 p-4 card-editorial-hover"
               >
                 <span className="text-xs font-mono text-[var(--app-accent)]">
                   {article.category} · {article.readTime}

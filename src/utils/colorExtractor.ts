@@ -43,10 +43,10 @@ export async function extractPaletteFromImage(
 
           if (a < 128) continue; // Skip transparent pixels
 
-          // Quantize to reduce subtle variations
-          const qR = Math.round(r / 16) * 16;
-          const qG = Math.round(g / 16) * 16;
-          const qB = Math.round(b / 16) * 16;
+          // Clamp quantized channels to 0..255 so 256 never overflows into the next byte
+          const qR = Math.min(255, Math.round(r / 16) * 16);
+          const qG = Math.min(255, Math.round(g / 16) * 16);
+          const qB = Math.min(255, Math.round(b / 16) * 16);
 
           const hex = `#${((1 << 24) + (qR << 16) + (qG << 8) + qB).toString(16).slice(1)}`;
           colorCounts.set(hex, (colorCounts.get(hex) || 0) + 1);

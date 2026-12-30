@@ -9,6 +9,7 @@ import { getStageInnerWidth, getTemplateAspectRatio } from '../utils/templateAsp
 import { AdSlot } from '../components/AdSlot';
 import { getTemplateAmbientTones } from '../utils/templateAmbient';
 import { setAmbientTones } from '../engines/ambientAtmosphere';
+import { getCardGlowStyle } from '../utils/cardGlow';
 import {
   animateDeckAdvance,
   animateSpringPop,
@@ -267,8 +268,9 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                 style={{
                   width: getStageInnerWidth(getTemplateAspectRatio(leftTemplate)),
                   transform: 'rotate(-6deg)',
+                  ...getCardGlowStyle(leftTemplate),
                 }}
-                className="pointer-events-auto cursor-pointer overflow-hidden rounded-xl border border-[var(--app-border-subtle)] transition-[border-color,transform] duration-200 hover:border-[var(--app-accent)] hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
+                className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color,transform,box-shadow] duration-200 hover:border-[var(--app-accent)] hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
               >
                 <LazyTemplateCard aspectRatio={getTemplateAspectRatio(leftTemplate)} eager>
                   <UnifiedCardThumbnail template={leftTemplate} isLight={theme === 'light'} className="h-full w-full pointer-events-none" />
@@ -287,8 +289,9 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                 style={{
                   width: getStageInnerWidth(getTemplateAspectRatio(rightTemplate)),
                   transform: 'rotate(5deg)',
+                  ...getCardGlowStyle(rightTemplate),
                 }}
-                className="pointer-events-auto cursor-pointer overflow-hidden rounded-xl border border-[var(--app-border-subtle)] transition-[border-color,transform] duration-200 hover:border-[var(--app-accent)] hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
+                className="card-glow-frame pointer-events-auto cursor-pointer overflow-hidden rounded-xl transition-[border-color,transform,box-shadow] duration-200 hover:border-[var(--app-accent)] hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
               >
                 <LazyTemplateCard aspectRatio={getTemplateAspectRatio(rightTemplate)} eager>
                   <UnifiedCardThumbnail template={rightTemplate} isLight={theme === 'light'} className="h-full w-full pointer-events-none" />
@@ -307,7 +310,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   dragStartXRef.current = e.clientX;
                   dragOffsetRef.current = 0;
                   didSwipeRef.current = false;
-                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* synthetic pointer */ }
                 }}
                 onPointerMove={(e) => {
                   if (dragStartXRef.current === null) return;
@@ -323,7 +326,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   dragStartXRef.current = null;
                   dragOffsetRef.current = 0;
                   setDragOffsetX(0);
-                  e.currentTarget.releasePointerCapture?.(e.pointerId);
+                  try { e.currentTarget.releasePointerCapture?.(e.pointerId); } catch { /* capture already released */ }
                   if (delta < -38) cycleHeroCard(activeHeroIdx + 1, 1);
                   else if (delta > 38) cycleHeroCard(activeHeroIdx - 1, -1);
                 }}
@@ -332,7 +335,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   dragOffsetRef.current = 0;
                   didSwipeRef.current = false;
                   setDragOffsetX(0);
-                  e.currentTarget.releasePointerCapture?.(e.pointerId);
+                  try { e.currentTarget.releasePointerCapture?.(e.pointerId); } catch { /* capture already released */ }
                 }}
                 style={{
                   width: getStageInnerWidth(getTemplateAspectRatio(frontTemplate)),
@@ -353,9 +356,10 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   }}
                   onPointerMove={handleTiltPointerMove}
                   onPointerLeave={handleTiltPointerLeave}
-                  className="card-tilt-surface block overflow-hidden rounded-xl border border-[var(--app-border-strong)] shadow-[0_14px_32px_rgba(0,0,0,0.24)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
+                  style={getCardGlowStyle(frontTemplate)}
+                  className="card-tilt-surface card-glow-frame block overflow-hidden rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
                 >
-                  <LazyTemplateCard aspectRatio={getTemplateAspectRatio(frontTemplate)} eager className="card-tilt-glint">
+                  <LazyTemplateCard aspectRatio={getTemplateAspectRatio(frontTemplate)} eager className="card-tilt-glint outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
                     <UnifiedCardThumbnail template={frontTemplate} isLight={theme === 'light'} className="h-full w-full" />
                   </LazyTemplateCard>
                 </a>
@@ -660,14 +664,15 @@ export const HomeView: React.FC<HomeViewProps> = ({ theme = 'dark' }) => {
                   aria-label={`View ${card.title}`}
                   onPointerMove={handleTiltPointerMove}
                   onPointerLeave={handleTiltPointerLeave}
-                  className="card-tilt-surface relative block w-full rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
+                  style={getCardGlowStyle(card)}
+                  className={`card-tilt-surface card-glow-frame relative block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${galleryLayout === 'compact' ? 'rounded-[20px]' : 'rounded-[24px]'}`}
                 >
                   <LazyTemplateCard
                     aspectRatio={getTemplateAspectRatio(card)}
                     stageRatio={1}
                     eager={index < 8}
-                    stageClassName={`rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] transition-colors group-hover:border-[var(--app-border-strong)] ${galleryLayout === 'compact' ? 'p-3 sm:p-4' : 'p-4 sm:p-5'}`}
-                    className="card-tilt-glint overflow-hidden rounded-lg border border-black/15 card-artwork-zoom"
+                    stageClassName={`bg-[var(--app-surface)] transition-colors ${galleryLayout === 'compact' ? 'rounded-[20px] p-3' : 'rounded-[24px] p-4'}`}
+                    className="card-tilt-glint overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
                   >
                     <UnifiedCardThumbnail template={card} isLight={theme === 'light'} className="h-full w-full" />
                   </LazyTemplateCard>

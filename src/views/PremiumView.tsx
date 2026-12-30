@@ -8,6 +8,7 @@ import { getTemplateAspectRatio } from '../utils/templateAspectRatio';
 import { PRODUCTION_DOMAIN, updatePageSEO } from '../utils/seo';
 import { AdSlot } from '../components/AdSlot';
 import type { CardTemplate } from '../types/card';
+import { getCardGlowStyle } from '../utils/cardGlow';
 import {
   EDITORIAL_EASE,
   handleTiltPointerLeave,
@@ -169,7 +170,8 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
           <article
             key={tmpl.id}
             data-reveal-card
-            className="gpu-gallery-item card-editorial-hover group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] p-4 transition-colors"
+            style={getCardGlowStyle(tmpl)}
+            className="gpu-gallery-item card-editorial-hover card-glow-frame group flex flex-col justify-between overflow-hidden rounded-[24px] bg-[var(--app-surface)] p-3 transition-colors"
           >
             <div>
               <a
@@ -183,8 +185,8 @@ export const PremiumView: React.FC<PremiumViewProps> = ({
                   aspectRatio={getTemplateAspectRatio(tmpl)}
                   stageRatio={1}
                   eager={index < 8}
-                  stageClassName="rounded-lg bg-[var(--app-bg)]/55 p-3 sm:p-4"
-                  className="card-tilt-glint overflow-hidden rounded-lg border border-[var(--app-border-subtle)] card-artwork-zoom"
+                  stageClassName="rounded-xl bg-[var(--app-bg)]/55 p-2"
+                  className="card-tilt-glint overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
                 >
                   <UnifiedCardThumbnail template={tmpl} isLight={theme === 'light'} className="h-full w-full" />
                 </LazyTemplateCard>

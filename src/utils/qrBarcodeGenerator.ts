@@ -5,8 +5,12 @@
 
 import { sanitizeColor } from '../services/schemaValidator';
 
+const MAX_BARCODE_CHARS = 80;
+const MAX_QR_INPUT_CHARS = 512;
+
 function escapeXml(unsafe: string): string {
-  return unsafe
+  const safe = typeof unsafe === 'string' ? unsafe : '';
+  return safe
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -99,12 +103,13 @@ function computeFormatBits(mask: number): number {
 }
 
 function utf8Bytes(str: string): number[] {
+  const safe = typeof str === 'string' ? str.slice(0, MAX_QR_INPUT_CHARS) : '';
   if (typeof TextEncoder !== 'undefined') {
-    return Array.from(new TextEncoder().encode(str));
+    return Array.from(new TextEncoder().encode(safe));
   }
   const out: number[] = [];
-  for (let i = 0; i < str.length; i++) {
-    out.push(str.charCodeAt(i) & 0xff);
+  for (let i = 0; i < safe.length; i++) {
+    out.push(safe.charCodeAt(i) & 0xff);
   }
   return out;
 }
@@ -351,9 +356,10 @@ export function generateQrCodeSvg(
   payload: string = 'https://aestheticcardgenerator.pages.dev',
   options: { fill?: string; bg?: string; showLabel?: boolean } = {}
 ): string {
+  const safePayload = typeof payload === 'string' ? payload : 'https://aestheticcardgenerator.pages.dev';
   const fill = safeSvgFill(options.fill);
   const bg = options.bg ? escapeXml(sanitizeColor(options.bg, '#ffffff')) : '#ffffff';
-  const matrix = encodeQrMatrix(payload);
+  const matrix = encodeQrMatrix(safePayload);
   const size = matrix.length;
   const quiet = 4;
   const vbW = size + quiet * 2;
@@ -373,7 +379,7 @@ export function generateQrCodeSvg(
     }
   }
 
-  const labelText = payload.length > 26 ? `${payload.slice(0, 25)}…` : payload;
+  const labelText = safePayload.length > 26 ? `${safePayload.slice(0, 25)}…` : safePayload;
   const labelSvg = options.showLabel
     ? `<text x="${vbW / 2}" y="${vbW + 1.8}" font-family="monospace" font-size="2.2" text-anchor="middle" fill="${fill}">${escapeXml(labelText)}</text>`
     : '';
@@ -404,10 +410,11 @@ const CODE128_PATTERNS = [
 ];
 
 export function encodeCode128BValues(payload: string): number[] {
+  const safe = typeof payload === 'string' ? payload.slice(0, MAX_BARCODE_CHARS) : '';
   const values: number[] = [104]; // Start Code B
   let checksum = 104;
-  for (let i = 0; i < payload.length; i++) {
-    const code = payload.charCodeAt(i);
+  for (let i = 0; i < safe.length; i++) {
+    const code = safe.charCodeAt(i);
     // Code-128B supports printable ASCII 32..126; replace unsupported chars with '?' (31)
     const val = code >= 32 && code <= 126 ? code - 32 : 31;
     values.push(val);
@@ -426,7 +433,8 @@ export function generateBarcodeSvg(
   options: { fill?: string; showLabel?: boolean } = {}
 ): string {
   const fill = safeSvgFill(options.fill);
-  const safePayload = payload || 'ACS-89420';
+  const rawPayload = typeof payload === 'string' && payload.length > 0 ? payload : 'ACS-89420';
+  const safePayload = rawPayload.slice(0, MAX_BARCODE_CHARS);
   const values = encodeCode128BValues(safePayload);
 
   const quiet = 10;

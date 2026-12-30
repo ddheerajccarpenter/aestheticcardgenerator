@@ -32,11 +32,11 @@ export function normalizeAmbientColor(
   hexColor: string,
   mode: 'dark' | 'light' = 'dark'
 ): string {
-  if (!hexColor || !hexColor.startsWith('#')) {
+  if (typeof hexColor !== 'string' || !/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hexColor.trim())) {
     return mode === 'dark' ? '#c69d78' : '#6f4637';
   }
 
-  let clean = hexColor.replace('#', '');
+  let clean = hexColor.trim().slice(1);
   if (clean.length === 3) {
     clean = clean.split('').map((c) => c + c).join('');
   }

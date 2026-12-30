@@ -465,7 +465,7 @@ export const REFERENCE_SHOWCASE_CARDS: CardTemplate[] = [
     theme: {
       id: 'terracotta-orange',
       name: 'Terracotta',
-      bg: '#d44727',
+      bg: '#cc4223',
       ink: '#ffffff',
       category: 'minimal',
     },

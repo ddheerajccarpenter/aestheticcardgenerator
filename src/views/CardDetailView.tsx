@@ -7,6 +7,7 @@ import { LazyTemplateCard } from '../components/LazyTemplateCard';
 import { getTemplateAspectRatio } from '../utils/templateAspectRatio';
 import { PRODUCTION_DOMAIN, updatePageSEO } from '../utils/seo';
 import { AdSlot } from '../components/AdSlot';
+import { getCardGlowStyle } from '../utils/cardGlow';
 import {
   animateSpringPop,
   handleTiltPointerLeave,
@@ -96,12 +97,13 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme 
             ref={heroCardRef}
             onPointerMove={handleTiltPointerMove}
             onPointerLeave={handleTiltPointerLeave}
-            className="card-tilt-surface w-full max-w-[440px]"
+            style={getCardGlowStyle(template)}
+            className="card-tilt-surface card-glow-frame w-full max-w-[440px] rounded-xl"
           >
             <LazyTemplateCard
               aspectRatio={getTemplateAspectRatio(template)}
               eager
-              className="card-tilt-glint overflow-hidden rounded-xl border border-black/15 shadow-2xl"
+              className="card-tilt-glint overflow-hidden rounded-xl outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
             >
               <UnifiedCardThumbnail template={template} isLight={theme === 'light'} className="h-full w-full" />
             </LazyTemplateCard>
@@ -163,14 +165,15 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({ template, theme 
               href={`/card/${item.id}`}
               onPointerMove={handleTiltPointerMove}
               onPointerLeave={handleTiltPointerLeave}
-              className="card-tilt-surface card-editorial-hover group block min-w-0 rounded-xl"
+              style={getCardGlowStyle(item)}
+              className="card-tilt-surface card-editorial-hover card-glow-frame group block min-w-0 rounded-[20px]"
             >
               <LazyTemplateCard
                 aspectRatio={getTemplateAspectRatio(item)}
                 stageRatio={1}
                 eager
-                stageClassName="rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] p-2.5 sm:p-3.5 transition-colors group-hover:border-[var(--app-border-strong)]"
-                className="card-tilt-glint overflow-hidden rounded-lg border border-black/15 card-artwork-zoom"
+                stageClassName="rounded-[20px] bg-[var(--app-surface)] p-3 transition-colors"
+                className="card-tilt-glint overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
               >
                 <UnifiedCardThumbnail template={item} isLight={theme === 'light'} className="h-full w-full" />
               </LazyTemplateCard>

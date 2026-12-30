@@ -1,5 +1,5 @@
 // src/services/localProjectStore.ts
-import { sanitizeAndValidateCanvasDocument, sanitizeAndValidateCardState } from './schemaValidator';
+import { sanitizeAndValidateCanvasDocument, sanitizeAndValidateCardState, sanitizeUrl } from './schemaValidator';
 
 export interface SavedProject {
   id: string;
@@ -46,12 +46,8 @@ export async function saveProjectLocally(project: SavedProject): Promise<void> {
     throw new Error('Project data is invalid and could not be saved.');
   }
 
-  const rawPreview =
-    typeof project.previewDataUrl === 'string' &&
-    project.previewDataUrl.startsWith('data:image/') &&
-    !project.previewDataUrl.toLowerCase().startsWith('data:image/svg+xml;base64,')
-      ? project.previewDataUrl
-      : undefined;
+  const safePreviewRaw = sanitizeUrl(project.previewDataUrl, '');
+  const rawPreview = safePreviewRaw.startsWith('data:image/') ? safePreviewRaw : undefined;
 
   // Sanitize project payload before writing to persistent storage
   const sanitizedProject: SavedProject = {
@@ -100,20 +96,22 @@ export async function loadAllProjectsLocally(): Promise<SavedProject[]> {
 
         for (const p of rawResults) {
           if (!p || typeof p !== 'object' || !p.id || !p.data) continue;
-          const safePreview =
-            typeof p.previewDataUrl === 'string' &&
-            p.previewDataUrl.startsWith('data:image/') &&
-            !p.previewDataUrl.toLowerCase().startsWith('data:image/svg+xml;base64,')
-              ? p.previewDataUrl
-              : undefined;
+          const projType = p.type === 'canvas' ? 'canvas' : 'card';
+          const validatedData =
+            projType === 'canvas'
+              ? sanitizeAndValidateCanvasDocument(p.data)
+              : sanitizeAndValidateCardState(p.data);
+          if (!validatedData) continue;
+          const safePreviewRaw = sanitizeUrl(p.previewDataUrl, '');
+          const safePreview = safePreviewRaw.startsWith('data:image/') ? safePreviewRaw : undefined;
           validated.push({
             id: String(p.id).slice(0, 100),
             title: String(p.title || 'Untitled Project').slice(0, 200),
-            type: p.type === 'canvas' ? 'canvas' : 'card',
+            type: projType,
             aspectRatio: String(p.aspectRatio || '1:1'),
             previewDataUrl: safePreview,
-            updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : 0,
-            data: p.data,
+            updatedAt: typeof p.updatedAt === 'number' && Number.isFinite(p.updatedAt) ? p.updatedAt : 0,
+            data: validatedData,
           });
         }
 
@@ -131,6 +129,7 @@ export async function loadAllProjectsLocally(): Promise<SavedProject[]> {
 }
 
 export async function deleteProjectLocally(id: string): Promise<void> {
+  if (typeof id !== 'string' || !id.trim()) return;
   const db = await openProjectsDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readwrite');

@@ -14,10 +14,11 @@ import type {
 export function isPrototypePolluted(obj: unknown): boolean {
   if (!obj || typeof obj !== 'object') return false;
   const visited = new Set<unknown>();
+  const stack: unknown[] = [obj];
 
-  const check = (cur: any): boolean => {
-    if (!cur || typeof cur !== 'object') return false;
-    if (visited.has(cur)) return false;
+  while (stack.length > 0) {
+    const cur = stack.pop();
+    if (!cur || typeof cur !== 'object' || visited.has(cur)) continue;
     visited.add(cur);
 
     if (
@@ -28,18 +29,19 @@ export function isPrototypePolluted(obj: unknown): boolean {
       return true;
     }
 
-    for (const key of Object.keys(cur)) {
+    const record = cur as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
       if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
         return true;
       }
-      if (cur[key] && typeof cur[key] === 'object' && check(cur[key])) {
-        return true;
+      const val = record[key];
+      if (val && typeof val === 'object') {
+        stack.push(val);
       }
     }
-    return false;
-  };
+  }
 
-  return check(obj);
+  return false;
 }
 
 /**
@@ -85,12 +87,12 @@ export function sanitizeUrl(url: unknown, defaultFallback = ''): string {
     }
     return trimmed;
   }
-  // Allow blob:, https://, http://, and relative paths starting with /
+  // Allow blob:, https://, http://, and single-slash relative paths (block protocol-relative //evil.com)
   if (
     trimmed.startsWith('blob:') ||
     trimmed.startsWith('https://') ||
     trimmed.startsWith('http://') ||
-    trimmed.startsWith('/') ||
+    (trimmed.startsWith('/') && !trimmed.startsWith('//')) ||
     trimmed.startsWith('./')
   ) {
     return trimmed;
@@ -118,6 +120,10 @@ export function sanitizeColor(color: unknown, defaultColor = '#191715'): string 
 
 const VALID_CLIP_MASKS = new Set(['none', 'rect', 'circle', 'oval', 'star', 'heart', 'id-frame']);
 const VALID_FILTER_PRESETS = new Set(['original', 'dither', 'photocopy', 'duotone', 'warm90s']);
+const VALID_SHAPE_KINDS = new Set([
+  'rect', 'rounded-rect', 'circle', 'ellipse', 'line', 'star', 'heart', 'diamond',
+  'rubber-stamp', 'security-seal', 'washi-tape', 'rating-stars', 'audio-waveform', 'qr-code', 'barcode',
+]);
 const stripHtmlTags = (value: string): string => value.replace(/<\/?[a-zA-Z][^>]*>/g, '').trim();
 const sanitizeFontFamily = (value: unknown, fallback = 'sans'): string => {
   if (typeof value !== 'string') return fallback;
@@ -126,6 +132,186 @@ const sanitizeFontFamily = (value: unknown, fallback = 'sans'): string => {
 };
 const sanitizeIsoDate = (value: unknown, fallback: string): string =>
   typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : fallback;
+
+/** Validates and sanitizes a single CanvasObject from storage or reusable clips. */
+export function sanitizeCanvasObject(input: unknown, index = 0): CanvasObject | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  if (isPrototypePolluted(input)) return null;
+  const o = input as Record<string, any>;
+
+  const objId = typeof o.id === 'string' && o.id ? o.id.slice(0, 80) : `layer_${index}_${Date.now()}`;
+  const name = typeof o.name === 'string' ? o.name.slice(0, 100) : `Layer ${index + 1}`;
+  const x = typeof o.x === 'number' && Number.isFinite(o.x) ? Math.max(-10000, Math.min(10000, o.x)) : 0;
+  const y = typeof o.y === 'number' && Number.isFinite(o.y) ? Math.max(-10000, Math.min(10000, o.y)) : 0;
+  const width =
+    typeof o.width === 'number' && Number.isFinite(o.width)
+      ? Math.max(1, Math.min(16384, Math.round(o.width)))
+      : 100;
+  const height =
+    typeof o.height === 'number' && Number.isFinite(o.height)
+      ? Math.max(1, Math.min(16384, Math.round(o.height)))
+      : 100;
+  const rotation =
+    typeof o.rotation === 'number' && Number.isFinite(o.rotation)
+      ? ((Math.round(o.rotation) % 360) + 360) % 360
+      : 0;
+  const opacity =
+    typeof o.opacity === 'number' && Number.isFinite(o.opacity)
+      ? Math.max(0, Math.min(1, o.opacity))
+      : 1;
+  const locked = Boolean(o.locked);
+  const visible = o.visible !== false;
+  const zIndex = typeof o.zIndex === 'number' && Number.isFinite(o.zIndex) ? o.zIndex : index;
+  const isBackground = Boolean(o.isBackground);
+
+  if (o.type === 'text') {
+    const text = typeof o.text === 'string' ? o.text.slice(0, 10000) : '';
+    const fontFamily = sanitizeFontFamily(o.fontFamily, 'sans');
+    const fontSize =
+      typeof o.fontSize === 'number' && Number.isFinite(o.fontSize)
+        ? Math.max(6, Math.min(500, o.fontSize))
+        : 16;
+    const fontWeight = ['300', '400', '500', '600', '700', '800', '900'].includes(o.fontWeight)
+      ? o.fontWeight
+      : '400';
+    const fontStyle = o.fontStyle === 'italic' ? 'italic' : 'normal';
+    const color = sanitizeColor(o.color, '#efe6d8');
+    const align = ['left', 'center', 'right'].includes(o.align) ? o.align : 'left';
+    const lineHeight =
+      typeof o.lineHeight === 'number' && Number.isFinite(o.lineHeight)
+        ? Math.max(0.5, Math.min(5, o.lineHeight))
+        : 1.2;
+    const letterSpacing =
+      typeof o.letterSpacing === 'number' && Number.isFinite(o.letterSpacing)
+        ? Math.max(-6, Math.min(30, o.letterSpacing))
+        : 0;
+
+    return {
+      id: objId,
+      type: 'text',
+      name,
+      x,
+      y,
+      width,
+      height,
+      rotation,
+      locked,
+      visible,
+      zIndex,
+      isBackground,
+      text,
+      fontFamily,
+      fontSize,
+      fontWeight,
+      fontStyle,
+      color,
+      align,
+      lineHeight,
+      letterSpacing,
+    } satisfies TextCanvasObject;
+  }
+
+  if (o.type === 'image') {
+    const src = sanitizeUrl(o.src, '');
+    if (!src) return null;
+    const objectFit = ['contain', 'cover', 'fill'].includes(o.objectFit) ? o.objectFit : 'cover';
+    const borderRadius =
+      typeof o.borderRadius === 'number' && Number.isFinite(o.borderRadius)
+        ? Math.max(0, Math.min(1000, o.borderRadius))
+        : 0;
+    const filteredSrc =
+      typeof o.filteredSrc === 'string' && sanitizeUrl(o.filteredSrc, '').startsWith('data:image/')
+        ? sanitizeUrl(o.filteredSrc, '')
+        : undefined;
+    const zoomScale =
+      typeof o.zoomScale === 'number' && Number.isFinite(o.zoomScale)
+        ? Math.max(1, Math.min(3, o.zoomScale))
+        : undefined;
+    const panX =
+      typeof o.panX === 'number' && Number.isFinite(o.panX)
+        ? Math.max(-50, Math.min(50, o.panX))
+        : undefined;
+    const panY =
+      typeof o.panY === 'number' && Number.isFinite(o.panY)
+        ? Math.max(-50, Math.min(50, o.panY))
+        : undefined;
+
+    return {
+      id: objId,
+      type: 'image',
+      name,
+      x,
+      y,
+      width,
+      height,
+      rotation,
+      locked,
+      visible,
+      zIndex,
+      isBackground,
+      src,
+      objectFit,
+      opacity,
+      borderRadius,
+      filterPreset: typeof o.filterPreset === 'string' && VALID_FILTER_PRESETS.has(o.filterPreset) ? (o.filterPreset as any) : undefined,
+      clipMask: typeof o.clipMask === 'string' && VALID_CLIP_MASKS.has(o.clipMask) ? (o.clipMask as any) : undefined,
+      filteredSrc,
+      naturalWidth: typeof o.naturalWidth === 'number' && Number.isFinite(o.naturalWidth) ? o.naturalWidth : undefined,
+      naturalHeight: typeof o.naturalHeight === 'number' && Number.isFinite(o.naturalHeight) ? o.naturalHeight : undefined,
+      zoomScale,
+      panX,
+      panY,
+    } satisfies ImageCanvasObject;
+  }
+
+  if (o.type === 'shape') {
+    const shape = typeof o.shape === 'string' && VALID_SHAPE_KINDS.has(o.shape) ? o.shape : 'rect';
+    const fill = sanitizeColor(o.fill, '#312c27');
+    const stroke = sanitizeColor(o.stroke, 'transparent');
+    const strokeWidth =
+      typeof o.strokeWidth === 'number' && Number.isFinite(o.strokeWidth)
+        ? Math.max(0, Math.min(50, o.strokeWidth))
+        : 0;
+    const borderRadius =
+      typeof o.borderRadius === 'number' && Number.isFinite(o.borderRadius)
+        ? Math.max(0, Math.min(1000, o.borderRadius))
+        : 0;
+    const payload = typeof o.payload === 'string' ? o.payload.slice(0, 256) : undefined;
+    const showTextLabel = typeof o.showTextLabel === 'boolean' ? o.showTextLabel : undefined;
+    const stampText = typeof o.stampText === 'string' ? o.stampText.slice(0, 50) : undefined;
+    const starRating =
+      typeof o.starRating === 'number' && Number.isFinite(o.starRating)
+        ? Math.max(0, Math.min(5, o.starRating))
+        : undefined;
+
+    return {
+      id: objId,
+      type: 'shape',
+      name,
+      x,
+      y,
+      width,
+      height,
+      rotation,
+      locked,
+      visible,
+      zIndex,
+      isBackground,
+      shape: shape as any,
+      fill,
+      stroke,
+      strokeWidth,
+      opacity,
+      borderRadius,
+      payload,
+      showTextLabel,
+      stampText,
+      starRating,
+    } satisfies ShapeCanvasObject;
+  }
+
+  return null;
+}
 
 /**
  * Validates and sanitizes CanvasDocument objects imported or loaded from storage
@@ -167,179 +353,8 @@ export function sanitizeAndValidateCanvasDocument(input: unknown): CanvasDocumen
   const validObjects: CanvasObject[] = [];
 
   for (let i = 0; i < rawObjects.length; i++) {
-    const o = rawObjects[i];
-    if (!o || typeof o !== 'object' || Array.isArray(o)) continue;
-
-    const objId = typeof o.id === 'string' && o.id ? o.id.slice(0, 80) : `layer_${i}_${Date.now()}`;
-    const name = typeof o.name === 'string' ? o.name.slice(0, 100) : `Layer ${i + 1}`;
-    const x = typeof o.x === 'number' && Number.isFinite(o.x) ? Math.max(-10000, Math.min(10000, o.x)) : 0;
-    const y = typeof o.y === 'number' && Number.isFinite(o.y) ? Math.max(-10000, Math.min(10000, o.y)) : 0;
-    const width =
-      typeof o.width === 'number' && Number.isFinite(o.width)
-        ? Math.max(1, Math.min(16384, Math.round(o.width)))
-        : 100;
-    const height =
-      typeof o.height === 'number' && Number.isFinite(o.height)
-        ? Math.max(1, Math.min(16384, Math.round(o.height)))
-        : 100;
-    const rotation =
-      typeof o.rotation === 'number' && Number.isFinite(o.rotation)
-        ? ((Math.round(o.rotation) % 360) + 360) % 360
-        : 0;
-    const opacity =
-      typeof o.opacity === 'number' && Number.isFinite(o.opacity)
-        ? Math.max(0, Math.min(1, o.opacity))
-        : 1;
-    const locked = Boolean(o.locked);
-    const visible = o.visible !== false;
-    const zIndex = typeof o.zIndex === 'number' && Number.isFinite(o.zIndex) ? o.zIndex : i;
-    const isBackground = Boolean(o.isBackground);
-
-    if (o.type === 'text') {
-      const text = typeof o.text === 'string' ? o.text.slice(0, 10000) : '';
-      const fontFamily = sanitizeFontFamily(o.fontFamily, 'sans');
-      const fontSize =
-        typeof o.fontSize === 'number' && Number.isFinite(o.fontSize)
-          ? Math.max(6, Math.min(500, o.fontSize))
-          : 16;
-      const fontWeight = ['300', '400', '500', '600', '700', '800', '900'].includes(o.fontWeight)
-        ? o.fontWeight
-        : '400';
-      const fontStyle = o.fontStyle === 'italic' ? 'italic' : 'normal';
-      const color = sanitizeColor(o.color, '#efe6d8');
-      const align = ['left', 'center', 'right'].includes(o.align) ? o.align : 'left';
-      const lineHeight =
-        typeof o.lineHeight === 'number' && Number.isFinite(o.lineHeight)
-          ? Math.max(0.5, Math.min(5, o.lineHeight))
-          : 1.2;
-      const letterSpacing =
-        typeof o.letterSpacing === 'number' && Number.isFinite(o.letterSpacing)
-          ? Math.max(-6, Math.min(30, o.letterSpacing))
-          : 0;
-
-      const textObj: TextCanvasObject = {
-        id: objId,
-        type: 'text',
-        name,
-        x,
-        y,
-        width,
-        height,
-        rotation,
-        locked,
-        visible,
-        zIndex,
-        isBackground,
-        text,
-        fontFamily,
-        fontSize,
-        fontWeight,
-        fontStyle,
-        color,
-        align,
-        lineHeight,
-        letterSpacing,
-      };
-      validObjects.push(textObj);
-    } else if (o.type === 'image') {
-      const src = sanitizeUrl(o.src, '');
-      if (!src) continue; // Skip images with invalid or missing sources
-      const objectFit = ['contain', 'cover', 'fill'].includes(o.objectFit) ? o.objectFit : 'cover';
-      const borderRadius =
-        typeof o.borderRadius === 'number' && Number.isFinite(o.borderRadius)
-          ? Math.max(0, Math.min(1000, o.borderRadius))
-          : 0;
-
-      const filteredSrc =
-        typeof o.filteredSrc === 'string' && sanitizeUrl(o.filteredSrc, '').startsWith('data:image/')
-          ? sanitizeUrl(o.filteredSrc, '')
-          : undefined;
-      const zoomScale =
-        typeof o.zoomScale === 'number' && Number.isFinite(o.zoomScale)
-          ? Math.max(1, Math.min(3, o.zoomScale))
-          : undefined;
-      const panX =
-        typeof o.panX === 'number' && Number.isFinite(o.panX)
-          ? Math.max(-50, Math.min(50, o.panX))
-          : undefined;
-      const panY =
-        typeof o.panY === 'number' && Number.isFinite(o.panY)
-          ? Math.max(-50, Math.min(50, o.panY))
-          : undefined;
-
-      const imgObj: ImageCanvasObject = {
-        id: objId,
-        type: 'image',
-        name,
-        x,
-        y,
-        width,
-        height,
-        rotation,
-        locked,
-        visible,
-        zIndex,
-        isBackground,
-        src,
-        objectFit,
-        opacity,
-        borderRadius,
-        filterPreset: typeof o.filterPreset === 'string' && VALID_FILTER_PRESETS.has(o.filterPreset) ? (o.filterPreset as any) : undefined,
-        clipMask: typeof o.clipMask === 'string' && VALID_CLIP_MASKS.has(o.clipMask) ? (o.clipMask as any) : undefined,
-        filteredSrc,
-        naturalWidth: typeof o.naturalWidth === 'number' && Number.isFinite(o.naturalWidth) ? o.naturalWidth : undefined,
-        naturalHeight: typeof o.naturalHeight === 'number' && Number.isFinite(o.naturalHeight) ? o.naturalHeight : undefined,
-        zoomScale,
-        panX,
-        panY,
-      };
-      validObjects.push(imgObj);
-    } else if (o.type === 'shape') {
-      const shape = typeof o.shape === 'string' ? o.shape : 'rect';
-      const fill = sanitizeColor(o.fill, '#312c27');
-      const stroke = sanitizeColor(o.stroke, 'transparent');
-      const strokeWidth =
-        typeof o.strokeWidth === 'number' && Number.isFinite(o.strokeWidth)
-          ? Math.max(0, Math.min(50, o.strokeWidth))
-          : 0;
-      const borderRadius =
-        typeof o.borderRadius === 'number' && Number.isFinite(o.borderRadius)
-          ? Math.max(0, Math.min(1000, o.borderRadius))
-          : 0;
-      const payload = typeof o.payload === 'string' ? o.payload.slice(0, 1000) : undefined;
-      const showTextLabel = typeof o.showTextLabel === 'boolean' ? o.showTextLabel : undefined;
-      const stampText = typeof o.stampText === 'string' ? o.stampText.slice(0, 50) : undefined;
-      const starRating =
-        typeof o.starRating === 'number' && Number.isFinite(o.starRating)
-          ? Math.max(0, Math.min(5, o.starRating))
-          : undefined;
-
-      const shapeObj: ShapeCanvasObject = {
-        id: objId,
-        type: 'shape',
-        name,
-        x,
-        y,
-        width,
-        height,
-        rotation,
-        locked,
-        visible,
-        zIndex,
-        isBackground,
-        shape: shape as any,
-        fill,
-        stroke,
-        strokeWidth,
-        opacity,
-        borderRadius,
-        payload,
-        showTextLabel,
-        stampText,
-        starRating,
-      };
-      validObjects.push(shapeObj);
-    }
+    const validated = sanitizeCanvasObject(rawObjects[i], i);
+    if (validated) validObjects.push(validated);
   }
 
   return {

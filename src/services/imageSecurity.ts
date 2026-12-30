@@ -25,6 +25,9 @@ export const ALLOWED_IMAGE_MIME_TYPES = new Set([
  * Works synchronously and prevents WebKit/Safari fetch(dataUrl) length limits
  */
 export function dataUrlToBlob(dataUrl: string): Blob {
+  if (typeof dataUrl !== 'string') {
+    return new Blob([], { type: 'application/octet-stream' });
+  }
   const commaIdx = dataUrl.indexOf(',');
   if (commaIdx === -1) {
     return new Blob([], { type: 'application/octet-stream' });
@@ -182,12 +185,16 @@ export async function validateAndSanitizeImageFile(file: File): Promise<Sanitize
 
     const safeDataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(cleanedSvg)}`;
 
-    // Measure dimensions via offscreen Image
-    return new Promise((resolve) => {
+    // Measure dimensions via offscreen Image and guard SVG decompression bounds
+    return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
         const w = img.naturalWidth || 400;
         const h = img.naturalHeight || 400;
+        if (w > 16384 || h > 16384 || w * h > 67108864) {
+          reject(new Error('SVG dimensions exceed the 16,384px maximum resolution.'));
+          return;
+        }
         resolve({
           safeDataUrl,
           width: w,

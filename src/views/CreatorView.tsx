@@ -40,6 +40,7 @@ import { MyFontsModal } from '../components/MyFontsModal';
 import { pickColorWithEyedropper, extractPaletteFromImage } from '../utils/colorExtractor';
 import { validateAndSanitizeImageFile, dataUrlToBlob } from '../services/imageSecurity';
 import { animateSpringPop } from '../utils/motion';
+import { getCardGlowStyle, setCardGlowEnabled, useCardGlowEnabled } from '../utils/cardGlow';
 
 export interface CreatorViewProps {
   initialTemplate?: CardTemplate;
@@ -77,7 +78,7 @@ const PALETTES: PaletteOption[] = [
   {
     id: 'terracotta-orange',
     name: 'Terracotta',
-    bg: '#d44727',
+    bg: '#cc4223',
     ink: '#ffffff',
     badge: 'DESIGN',
     surface: 'warm-nano-texture-matte',
@@ -220,6 +221,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
   onToggleTheme,
 }) => {
   const isLight = theme === 'light';
+  const cardGlow = useCardGlowEnabled();
 
   useEffect(() => {
     updatePageSEO({
@@ -314,7 +316,10 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
   const [tag, setTag] = useState(initialTemplate?.tag || 'FIELD NOTES — 001');
 
   // ID mode content
-  const templateQuoteLines = initialTemplate?.quote.split(/\r?\n/).map((line) => line.trim()).filter(Boolean) || [];
+  const templateQuoteLines = (typeof initialTemplate?.quote === 'string' ? initialTemplate.quote : '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
   const [idName, setIdName] = useState(
     () =>
       getTemplateTextField(initialTemplate, [
@@ -403,13 +408,20 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
       toPng(cardRef.current, { pixelRatio: 1.5, fontEmbedCSS }).then((dataUrl) => {
         if (!isMounted) return;
         const img = new Image();
+        img.onerror = () => {
+          if (isMounted) {
+            setIs3DMode(false);
+            showToast('3D preview could not render this card.');
+          }
+        };
         img.onload = async () => {
           if (!isMounted || !threeMountRef.current) return;
-          const off = document.createElement('canvas');
-          off.width = img.width;
-          off.height = img.height;
-          const ctx = off.getContext('2d');
-          if (ctx) {
+          try {
+            const off = document.createElement('canvas');
+            off.width = Math.max(1, img.width);
+            off.height = Math.max(1, img.height);
+            const ctx = off.getContext('2d');
+            if (!ctx) return;
             ctx.drawImage(img, 0, 0);
             const [wRatio, hRatio] = aspectRatio.split(':').map(Number);
 
@@ -423,17 +435,26 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
               threeStageRef.current = createThreeCardPreviewScene(
                 threeMountRef.current,
                 off,
-                wRatio,
-                hRatio,
+                Number.isFinite(wRatio) && wRatio > 0 ? wRatio : 4,
+                Number.isFinite(hRatio) && hRatio > 0 ? hRatio : 5,
                 currentPalette.surface
               );
+            }
+          } catch (threeErr) {
+            console.error('3D card preview unavailable:', threeErr);
+            if (isMounted) {
+              setIs3DMode(false);
+              showToast('3D preview is unavailable in this browser.');
             }
           }
         };
         img.src = dataUrl;
       }).catch((error) => {
         console.error('Failed to prepare the 3D card preview:', error);
-        if (isMounted) setIs3DMode(false);
+        if (isMounted) {
+          setIs3DMode(false);
+          showToast('3D preview failed to initialize.');
+        }
       });
     }, 150);
 
@@ -687,6 +708,23 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
             )}
           </div>
 
+          {/* Soft Glow Toggle */}
+          <button
+            type="button"
+            onClick={() => setCardGlowEnabled(!cardGlow)}
+            aria-pressed={cardGlow}
+            className={`h-8 px-2 sm:px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+              cardGlow
+                ? 'border-[var(--app-accent)]/60 bg-[var(--app-surface-secondary)] text-[var(--app-text-primary)]'
+                : 'border-[var(--app-border-subtle)] bg-[var(--app-bg)] text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]'
+            }`}
+            title={cardGlow ? 'Turn off card glow' : 'Turn on card glow'}
+            aria-label={cardGlow ? 'Turn off card glow' : 'Turn on card glow'}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[var(--app-accent)]" aria-hidden="true" />
+            <span className="hidden md:inline">Glow</span>
+          </button>
+
           {/* 3D Preview Control */}
           <button
             onClick={() => setIs3DMode(!is3DMode)}
@@ -768,12 +806,16 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
               className="w-full h-full flex items-center justify-center p-2"
             >
               <div
+                style={getCardGlowStyle({ theme: { bg: currentPalette.bg, ink: currentPalette.ink } })}
+                className={`card-glow-frame w-full ${getAspectDimensions()} rounded-xl`}
+              >
+              <div
                 ref={cardRef}
                 style={{
                   backgroundColor: currentPalette.bg,
                   color: currentPalette.ink,
                 }}
-                className={`w-full ${getAspectDimensions()} p-5 sm:p-8 rounded-xl shadow-md transition-colors duration-200 flex flex-col justify-between border border-black/15 overflow-hidden relative`}
+                className="w-full h-full p-5 sm:p-8 rounded-xl transition-colors duration-200 flex flex-col justify-between outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 overflow-hidden relative"
               >
                 {/* Subtle paper grain texture */}
                 <div className="absolute inset-0 card-noise opacity-25 pointer-events-none" />
@@ -884,6 +926,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                   </>
                 )}
               </div>
+              </div>
             </div>
           )}
         </main>
@@ -928,7 +971,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
           </div>
 
           {/* Controls Body: Scrollable area */}
-          <div className="flex-1 p-4 sm:p-5 pb-24 md:pb-6 flex flex-col gap-5 overflow-y-auto">
+          <div className="flex-1 p-4 sm:p-5 pb-24 md:pb-6 flex flex-col gap-5 overflow-y-auto overscroll-contain">
             {/* Palette Preset Group */}
             <div className={mobileTab === 'palette' ? 'block' : 'hidden md:block'}>
               <div className="flex items-center justify-between mb-2">
@@ -1078,6 +1121,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     </div>
                     <textarea
                       id="creator-quote-body"
+                      maxLength={5000}
                       value={quote}
                       onChange={(e) => setQuote(e.target.value)}
                       rows={3}
@@ -1094,6 +1138,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     <input
                       id="creator-author"
                       type="text"
+                      maxLength={500}
                       value={author}
                       onChange={(e) => setAuthor(e.target.value)}
                       className="w-full text-xs px-2.5 py-2 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] text-[var(--app-text-primary)] focus:outline-none focus:border-[var(--app-accent)] transition-colors"
@@ -1109,6 +1154,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     <input
                       id="creator-header-tag"
                       type="text"
+                      maxLength={200}
                       value={tag}
                       onChange={(e) => setTag(e.target.value)}
                       className="w-full text-xs px-2.5 py-2 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] text-[var(--app-text-primary)] focus:outline-none focus:border-[var(--app-accent)] transition-colors"
@@ -1126,6 +1172,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     <input
                       id="creator-id-name"
                       type="text"
+                      maxLength={200}
                       value={idName}
                       onChange={(e) => setIdName(e.target.value)}
                       className="w-full text-xs px-2.5 py-2 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] text-[var(--app-text-primary)] focus:outline-none focus:border-[var(--app-accent)] transition-colors"
@@ -1141,6 +1188,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     <input
                       id="creator-id-role"
                       type="text"
+                      maxLength={200}
                       value={idRole}
                       onChange={(e) => setIdRole(e.target.value)}
                       className="w-full text-xs px-2.5 py-2 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] text-[var(--app-text-primary)] focus:outline-none focus:border-[var(--app-accent)] transition-colors"
@@ -1156,6 +1204,7 @@ export const CreatorView: React.FC<CreatorViewProps> = ({
                     <input
                       id="creator-id-clearance"
                       type="text"
+                      maxLength={200}
                       value={idClearance}
                       onChange={(e) => setIdClearance(e.target.value)}
                       className="w-full text-xs px-2.5 py-2 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-bg)] text-[var(--app-text-primary)] focus:outline-none focus:border-[var(--app-accent)] transition-colors"

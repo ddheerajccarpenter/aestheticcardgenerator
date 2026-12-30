@@ -24,17 +24,17 @@ export function getDarkerColor(
     const nums = hex.match(/\d+/g);
     if (nums && nums.length >= 3) {
       return rgbToDarkerHex(
-        parseInt(nums[0], 10),
-        parseInt(nums[1], 10),
-        parseInt(nums[2], 10),
+        Math.min(255, Math.max(0, parseInt(nums[0], 10))),
+        Math.min(255, Math.max(0, parseInt(nums[1], 10))),
+        Math.min(255, Math.max(0, parseInt(nums[2], 10))),
         mode,
         darkFactor
       );
     }
   }
 
-  if (!hex.startsWith('#')) hex = '#f5eee3';
-  let clean = hex.replace('#', '');
+  if (!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex)) hex = '#f5eee3';
+  let clean = hex.slice(1);
   if (clean.length === 3) {
     clean = clean.split('').map((c) => c + c).join('');
   }

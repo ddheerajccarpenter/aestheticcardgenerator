@@ -16,7 +16,7 @@ const MAX_FONT_SIZE_BYTES = 15 * 1024 * 1024; // 15MB limit
 
 function openFontsDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    if (!('indexedDB' in window)) {
+    if (typeof window === 'undefined' || !('indexedDB' in window)) {
       reject(new Error('IndexedDB is not supported in this browser environment.'));
       return;
     }
@@ -122,6 +122,14 @@ export function validateFontFile(file: File, buffer: ArrayBuffer): void {
  * Registers an uploaded font file via the browser's FontFace API and saves to IndexedDB
  */
 export async function registerAndSaveCustomFont(file: File): Promise<StoredCustomFont> {
+  // Check extension and size ceiling before reading full bytes into RAM
+  const ext = file.name.split('.').pop()?.toLowerCase();
+  if (!ext || !['ttf', 'otf', 'woff', 'woff2'].includes(ext)) {
+    throw new Error(`Unsupported font format ".${ext}". Please upload .woff2, .woff, .ttf, or .otf.`);
+  }
+  if (file.size > MAX_FONT_SIZE_BYTES) {
+    throw new Error(`Font file exceeds 15MB limit (${(file.size / (1024 * 1024)).toFixed(1)}MB).`);
+  }
   const buffer = await file.arrayBuffer();
   validateFontFile(file, buffer);
 
@@ -182,8 +190,10 @@ export async function removeCustomFont(fontId: string, familyName?: string): Pro
  * Initializes and restores all previously saved custom fonts on application boot
  */
 export async function restoreSavedCustomFonts(): Promise<StoredCustomFont[]> {
+  if (typeof document === 'undefined' || !document.fonts) return [];
   const fonts = await loadAllFontsFromIndexedDB();
   for (const font of fonts) {
+    if (!font || typeof font.familyName !== 'string' || !(font.buffer instanceof ArrayBuffer)) continue;
     try {
       const fontFace = new FontFace(font.familyName, font.buffer.slice(0), { style: 'normal' });
       const loaded = await fontFace.load();

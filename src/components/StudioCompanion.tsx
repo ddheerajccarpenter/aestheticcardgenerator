@@ -131,7 +131,7 @@ export const StudioCompanion: React.FC = () => {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+        if (parsed && typeof parsed === 'object' && Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
           setPosition(clampCoordinates(parsed.x, parsed.y));
           return;
         }

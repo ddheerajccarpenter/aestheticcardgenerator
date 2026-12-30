@@ -149,23 +149,39 @@ export const createShapeObject = (
 // Converts any CardTemplate into a fully editable CanvasDocument
 export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
   // If template already has a native multi-object canvas document, return a deep clone with fresh IDs
-  if (template.canvasDoc && template.canvasDoc.objects.length > 0) {
+  if (template.canvasDoc && Array.isArray(template.canvasDoc.objects) && template.canvasDoc.objects.length > 0) {
     const doc = template.canvasDoc;
-    return {
-      ...doc,
-      id: createObjectId('doc'),
-      title: template.title,
-      objects: doc.objects.map((obj) => ({
+    const cleanObjects = doc.objects
+      .filter((obj): obj is CanvasObject => Boolean(obj && typeof obj === 'object' && typeof obj.type === 'string'))
+      .map((obj) => ({
         ...obj,
         id: createObjectId(obj.type),
-      })),
-      updatedAt: new Date().toISOString(),
-    };
+      }));
+    if (cleanObjects.length > 0) {
+      return {
+        ...doc,
+        id: createObjectId('doc'),
+        title: typeof template.title === 'string' ? template.title : 'Untitled Card',
+        objects: cleanObjects,
+        updatedAt: new Date().toISOString(),
+      };
+    }
   }
 
   // Fallback: convert traditional quote/badge template into editable canvas objects
   const width = template.layoutHint === 'vertical' ? 640 : template.layoutHint === 'square' ? 1080 : 960;
   const height = template.layoutHint === 'vertical' ? 960 : template.layoutHint === 'square' ? 1080 : 600;
+  const safeTheme = {
+    bg: template.theme?.bg || '#191715',
+    ink: template.theme?.ink || '#efe6d8',
+    border: template.theme?.border,
+  };
+  const safeTitle = typeof template.title === 'string' ? template.title : 'Untitled Card';
+  const safeQuote = typeof template.quote === 'string' ? template.quote : '';
+  const safeAuthor = typeof template.author === 'string' ? template.author : '';
+  const safeTag = typeof template.tag === 'string' ? template.tag : '';
+  const safeBadge = typeof template.badge === 'string' ? template.badge : '';
+  const safeCategoryLabel = typeof template.categoryLabel === 'string' ? template.categoryLabel : '';
 
   const fontFamMap: Record<string, string> = {
     editorial: "'Newsreader', Georgia, serif",
@@ -189,7 +205,7 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
     const image = isLandscape
       ? createImageObject(ASSET_AVATARS.studentScholar, { name: 'Portrait Photo', x: 60, y: 120, width: 220, height: 330, borderRadius: 8, zIndex: 5 })
       : createImageObject(ASSET_AVATARS.studentScholar, { name: 'Portrait Photo', x: (width - width * 0.48) / 2, y: 105, width: width * 0.48, height: height * 0.34, borderRadius: 8, zIndex: 5 });
-    const badgeText = template.badge || '';
+    const badgeText = safeBadge;
     const badgeWidth = Math.max(128, Math.min(220, Math.round(badgeText.length * 8.5 + 28)));
     const badgeX = width - 60 - badgeWidth;
     const textX = isLandscape ? 330 : 60;
@@ -202,37 +218,37 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
     const objects: CanvasObject[] = [
       createShapeObject('rounded-rect', {
         name: 'Card Base', x: 30, y: 30, width: width - 60, height: height - 60,
-        fill: template.theme.bg, stroke: template.showBorder ? (template.theme.border || 'rgba(0,0,0,0.15)') : 'transparent',
+        fill: safeTheme.bg, stroke: template.showBorder ? (safeTheme.border || 'rgba(0,0,0,0.15)') : 'transparent',
         strokeWidth: template.showBorder ? 2 : 0, borderRadius: template.borderRadius || 16, zIndex: 1,
       }),
-      createTextObject({ name: 'Header Tag', text: template.tag, fontFamily: "'JetBrains Mono', monospace", fontSize: 14, fontWeight: '600', color: template.theme.ink, x: 60, y: 58, width: Math.max(180, badgeX - 76), height: 32, zIndex: 10 }),
-      createShapeObject('rounded-rect', { name: 'Badge Box', x: badgeX, y: 54, width: badgeWidth, height: 36, fill: 'transparent', stroke: template.theme.ink, strokeWidth: 1.5, borderRadius: 6, zIndex: 9 }),
-      createTextObject({ name: 'Badge Text', text: badgeText, fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '600', color: template.theme.ink, x: badgeX, y: 60, width: badgeWidth, height: 24, align: 'center', zIndex: 10 }),
+      createTextObject({ name: 'Header Tag', text: safeTag, fontFamily: "'JetBrains Mono', monospace", fontSize: 14, fontWeight: '600', color: safeTheme.ink, x: 60, y: 58, width: Math.max(180, badgeX - 76), height: 32, zIndex: 10 }),
+      createShapeObject('rounded-rect', { name: 'Badge Box', x: badgeX, y: 54, width: badgeWidth, height: 36, fill: 'transparent', stroke: safeTheme.ink, strokeWidth: 1.5, borderRadius: 6, zIndex: 9 }),
+      createTextObject({ name: 'Badge Text', text: badgeText, fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '600', color: safeTheme.ink, x: badgeX, y: 60, width: badgeWidth, height: 24, align: 'center', zIndex: 10 }),
       image,
-      createTextObject({ name: 'Card Title', text: template.title, fontFamily: fontFam, fontSize: template.title.length > 26 ? 25 : 30, lineHeight: 1.15, fontWeight: '700', color: template.theme.ink, x: textX, y: titleY, width: textWidth, height: 70, zIndex: 15 }),
-      createTextObject({ name: 'Access Details', text: template.quote, fontFamily: "'JetBrains Mono', monospace", fontSize: 16, fontWeight: '600', color: template.theme.ink, x: textX, y: quoteY, width: textWidth, height: quoteH, lineHeight: 1.4, zIndex: 15 }),
-      createShapeObject('line', { name: 'ID Divider', x: textX, y: dividerY, width: textWidth, height: 2, fill: template.theme.ink, opacity: 0.28, zIndex: 4 }),
-      createTextObject({ name: 'Issuer', text: template.author, fontFamily: fontFam, fontSize: 16, fontWeight: '500', lineHeight: 1.3, color: template.theme.ink, x: textX, y: issuerY, width: textWidth, height: 60, zIndex: 15 }),
-      createShapeObject('barcode', { name: 'Access Barcode', x: 60, y: isLandscape ? height - 100 : height - 115, width: isLandscape ? 220 : width - 120, height: 48, fill: template.theme.ink, payload: template.id, showTextLabel: false, zIndex: 7 }),
-      createTextObject({ name: 'Category Mark', text: template.categoryLabel.toUpperCase(), fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '600', color: template.theme.ink, align: isLandscape ? 'right' : 'center', x: isLandscape ? textX : 60, y: height - 80, width: isLandscape ? textWidth : width - 120, height: 26, zIndex: 15 }),
+      createTextObject({ name: 'Card Title', text: safeTitle, fontFamily: fontFam, fontSize: safeTitle.length > 26 ? 25 : 30, lineHeight: 1.15, fontWeight: '700', color: safeTheme.ink, x: textX, y: titleY, width: textWidth, height: 70, zIndex: 15 }),
+      createTextObject({ name: 'Access Details', text: safeQuote, fontFamily: "'JetBrains Mono', monospace", fontSize: 16, fontWeight: '600', color: safeTheme.ink, x: textX, y: quoteY, width: textWidth, height: quoteH, lineHeight: 1.4, zIndex: 15 }),
+      createShapeObject('line', { name: 'ID Divider', x: textX, y: dividerY, width: textWidth, height: 2, fill: safeTheme.ink, opacity: 0.28, zIndex: 4 }),
+      createTextObject({ name: 'Issuer', text: safeAuthor, fontFamily: fontFam, fontSize: 16, fontWeight: '500', lineHeight: 1.3, color: safeTheme.ink, x: textX, y: issuerY, width: textWidth, height: 60, zIndex: 15 }),
+      createShapeObject('barcode', { name: 'Access Barcode', x: 60, y: isLandscape ? height - 100 : height - 115, width: isLandscape ? 220 : width - 120, height: 48, fill: safeTheme.ink, payload: template.id, showTextLabel: false, zIndex: 7 }),
+      createTextObject({ name: 'Category Mark', text: safeCategoryLabel.toUpperCase(), fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: '600', color: safeTheme.ink, align: isLandscape ? 'right' : 'center', x: isLandscape ? textX : 60, y: height - 80, width: isLandscape ? textWidth : width - 120, height: 26, zIndex: 15 }),
     ];
 
     return {
       id: createObjectId('doc'),
-      title: template.title,
+      title: safeTitle,
       canvasWidth: width,
       canvasHeight: height,
-      background: template.theme.bg || '#ffffff',
+      background: safeTheme.bg,
       objects,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
   }
 
-  const badgeText = template.badge || '';
+  const badgeText = safeBadge;
   const quoteBadgeWidth = Math.max(110, Math.min(240, Math.round(badgeText.length * 8.5 + 28)));
   const quoteBadgeX = width - 70 - quoteBadgeWidth;
-  const authorText = template.author?.trim() ? `— ${template.author.trim()}` : '';
+  const authorText = safeAuthor.trim() ? `— ${safeAuthor.trim()}` : '';
 
   const objects: CanvasObject[] = [
     // Background card border shape
@@ -242,8 +258,8 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
       y: 30,
       width: width - 60,
       height: height - 60,
-      fill: template.theme.bg,
-      stroke: template.showBorder ? (template.theme.border || 'rgba(0,0,0,0.15)') : 'transparent',
+      fill: safeTheme.bg,
+      stroke: template.showBorder ? (safeTheme.border || 'rgba(0,0,0,0.15)') : 'transparent',
       strokeWidth: template.showBorder ? 2 : 0,
       borderRadius: template.borderRadius || 16,
       zIndex: 1,
@@ -251,11 +267,11 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
     // Top tag
     createTextObject({
       name: 'Header Tag',
-      text: template.tag,
+      text: safeTag,
       fontFamily: "'JetBrains Mono', monospace",
       fontSize: 14,
       fontWeight: '600',
-      color: template.theme.ink,
+      color: safeTheme.ink,
       x: 70,
       y: 65,
       width: Math.max(140, quoteBadgeX - 86),
@@ -271,7 +287,7 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
       width: quoteBadgeWidth,
       height: 32,
       fill: 'transparent',
-      stroke: template.theme.ink,
+      stroke: safeTheme.ink,
       strokeWidth: 1.5,
       borderRadius: 6,
       zIndex: 9,
@@ -282,7 +298,7 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
       fontFamily: "'JetBrains Mono', monospace",
       fontSize: 12,
       fontWeight: '600',
-      color: template.theme.ink,
+      color: safeTheme.ink,
       x: quoteBadgeX,
       y: 66,
       width: quoteBadgeWidth,
@@ -293,11 +309,11 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
     // Quote body
     createTextObject({
       name: 'Card Quote',
-      text: `“${template.quote}”`,
+      text: `“${safeQuote}”`,
       fontFamily: fontFam,
       fontSize: template.fontSize || 28,
       fontWeight: '500',
-      color: template.theme.ink,
+      color: safeTheme.ink,
       x: 70,
       y: height > 700 ? 200 : 140,
       width: width - 140,
@@ -315,7 +331,7 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
             fontFamily: fontFam,
             fontSize: 16,
             fontWeight: '600',
-            color: template.theme.ink,
+            color: safeTheme.ink,
             x: 70,
             y: height - 120,
             width: width - 140,
@@ -329,10 +345,10 @@ export const templateToCanvasDoc = (template: CardTemplate): CanvasDocument => {
 
   return {
     id: createObjectId('doc'),
-    title: template.title,
+    title: safeTitle,
     canvasWidth: width,
     canvasHeight: height,
-    background: template.theme.bg || '#ffffff',
+    background: safeTheme.bg,
     objects,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

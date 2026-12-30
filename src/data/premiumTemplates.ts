@@ -544,8 +544,8 @@ export const PREMIUM_SIGNATURE_TEMPLATES: CardTemplate[] = [
     iconName: 'sparkles',
     canvasDoc: buildDoc('easier_than_think', 'Easier Than You Think', 640, 960, '#faeed6', [
       createImageObject(PREMIUM_ART_ASSETS.retroSunburstBackdrop, { name: 'Optical Sunburst Backdrop', x: 0, y: 0, width: 640, height: 960, borderRadius: 0, zIndex: 1, locked: true }),
-      createTextObject({ name: 'Upper Stack', text: 'MAYBE\nIT IS\nEASIER\nTHAN', fontFamily: "'Fredoka', sans-serif", fontSize: 66, fontWeight: '700', lineHeight: 1.0, letterSpacing: -1, color: '#ff9900', align: 'left', x: 36, y: 44, width: 345, height: 390, zIndex: 10 }),
-      createTextObject({ name: 'Lower Punchline', text: 'You\nthink', fontFamily: "'Fredoka', sans-serif", fontSize: 90, fontWeight: '700', lineHeight: 0.96, letterSpacing: -2, color: '#ff9900', align: 'left', x: 314, y: 472, width: 302, height: 360, zIndex: 10 }),
+      createTextObject({ name: 'Upper Stack', text: 'MAYBE\nIT IS\nEASIER\nTHAN', fontFamily: "'Fredoka', sans-serif", fontSize: 66, fontWeight: '700', lineHeight: 1.0, letterSpacing: -1, color: '#b55b00', align: 'left', x: 36, y: 44, width: 345, height: 390, zIndex: 10 }),
+      createTextObject({ name: 'Lower Punchline', text: 'You\nthink', fontFamily: "'Fredoka', sans-serif", fontSize: 90, fontWeight: '700', lineHeight: 0.96, letterSpacing: -2, color: '#b55b00', align: 'left', x: 314, y: 472, width: 302, height: 360, zIndex: 10 }),
     ]),
   },
   {
@@ -858,7 +858,7 @@ export const PREMIUM_SIGNATURE_TEMPLATES: CardTemplate[] = [
       createImageObject(PREMIUM_ART_ASSETS.skyCumulusBackdrop, { name: 'Cerulean Cloud Sky', x: 0, y: 0, width: 640, height: 960, borderRadius: 0, zIndex: 1, locked: true }),
       createTextObject({ name: 'Cutout Sky Headline', text: 'WITH\nGOD\nALL\nTHINGS\nARE\nPOSSIBLE', fontFamily: "'Fredoka', sans-serif", fontSize: 94, fontWeight: '700', lineHeight: 0.9, letterSpacing: -2, color: '#ffffff', align: 'center', x: 50, y: 112, width: 540, height: 670, zIndex: 6 }),
       createImageObject(PREMIUM_ART_ASSETS.skyStreetlampOverlay, { name: 'Streetlamp Collage Poles', x: 100, y: 460, width: 500, height: 500, objectFit: 'contain', borderRadius: 0, zIndex: 8 }),
-      createTextObject({ name: 'Marker Accent Top', text: '° o °', fontFamily: "'Fredoka', sans-serif", fontSize: 28, fontWeight: '700', color: '#f97316', align: 'center', x: 170, y: 66, width: 300, height: 42, zIndex: 10 }),
+      createTextObject({ name: 'Marker Accent Top', text: '° o °', fontFamily: "'Fredoka', sans-serif", fontSize: 28, fontWeight: '700', color: '#ffd08a', align: 'center', x: 170, y: 66, width: 300, height: 42, zIndex: 10 }),
     ]),
   },
 ];

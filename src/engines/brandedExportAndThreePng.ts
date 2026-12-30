@@ -28,6 +28,7 @@ async function fetchFontAsDataUri(url: string): Promise<string | null> {
     clearTimeout(timer);
     if (!res.ok) return null;
     const buffer = await res.arrayBuffer();
+    if (buffer.byteLength > 10 * 1024 * 1024) return null;
     const contentType = res.headers.get('content-type')?.split(';')[0]?.trim();
     const ext = url.split('?')[0].split('.').pop()?.toLowerCase();
     const mime =
@@ -233,6 +234,13 @@ export async function exportThreeDimensionalCardPNG(
   tiltAngles = { rotX: -0.14, rotY: 0.24, rotZ: -0.02 },
   resolutionPx = 3840
 ): Promise<void> {
+  if (!source2DCanvas || source2DCanvas.width <= 0 || source2DCanvas.height <= 0) {
+    throw new Error('3D PNG export requires a non-empty card canvas.');
+  }
+  const safeAspectW = Number.isFinite(aspectWidth) && aspectWidth > 0 ? aspectWidth : source2DCanvas.width;
+  const safeAspectH = Number.isFinite(aspectHeight) && aspectHeight > 0 ? aspectHeight : source2DCanvas.height;
+  const safeRes = Number.isFinite(resolutionPx) && resolutionPx > 0 ? Math.min(resolutionPx, 4096) : 3840;
+
   if (document.fonts?.ready) {
     await document.fonts.ready;
   }
@@ -246,82 +254,94 @@ export async function exportThreeDimensionalCardPNG(
     powerPreference: 'default',
   });
 
-  const maxTex = Math.min(renderer.capabilities.maxTextureSize || 4096, 8192);
-  const clampedRes = Math.min(resolutionPx, maxTex);
-  const aspect = Math.max(0.25, Math.min(4, aspectWidth / Math.max(1, aspectHeight)));
-  const outW = aspect >= 1 ? clampedRes : Math.round(clampedRes * Math.max(0.6, aspect));
-  const outH = aspect >= 1 ? Math.round(clampedRes / Math.min(1.6, aspect)) : clampedRes;
+  let geom: { dispose: () => void } | null = null;
+  let frontMat: { dispose: () => void } | null = null;
+  let edgeMat: { dispose: () => void } | null = null;
+  let cardTex: { dispose: () => void } | null = null;
 
-  renderer.setSize(outW, outH, false);
-  renderer.setPixelRatio(1);
-  renderer.setClearColor(0x000000, 0); // 100% transparent background
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  try {
+    const maxTex = Math.min(renderer.capabilities.maxTextureSize || 4096, 4096);
+    const clampedRes = Math.min(safeRes, maxTex);
+    const aspect = Math.max(0.25, Math.min(4, safeAspectW / Math.max(1, safeAspectH)));
+    const outW = Math.max(1, aspect >= 1 ? clampedRes : Math.round(clampedRes * Math.max(0.6, aspect)));
+    const outH = Math.max(1, aspect >= 1 ? Math.round(clampedRes / Math.min(1.6, aspect)) : clampedRes);
 
-  const scene = new THREE.Scene();
-  scene.background = null; // Pure alpha transparency
+    renderer.setSize(outW, outH, false);
+    renderer.setPixelRatio(1);
+    renderer.setClearColor(0x000000, 0); // 100% transparent background
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
 
-  const camera = new THREE.PerspectiveCamera(30, outW / outH, 0.1, 100);
-  const maxDim = Math.max(aspectWidth, aspectHeight) || 1;
-  const meshW = 1.75 * (aspectWidth / maxDim);
-  const meshH = 1.75 * (aspectHeight / maxDim);
-  const vFov = THREE.MathUtils.degToRad(camera.fov);
-  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-  const radius = Math.hypot(meshW, meshH, 0.022) / 2;
-  camera.position.set(0, 0, Math.max(4.0, (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.12));
+    const scene = new THREE.Scene();
+    scene.background = null; // Pure alpha transparency
 
-  const cardTex = new THREE.CanvasTexture(source2DCanvas);
-  cardTex.colorSpace = THREE.SRGBColorSpace;
-  cardTex.generateMipmaps = false;
-  cardTex.minFilter = THREE.LinearFilter;
-  cardTex.magFilter = THREE.LinearFilter;
-  cardTex.anisotropy = Math.min(2, renderer.capabilities.getMaxAnisotropy());
-  cardTex.needsUpdate = true;
+    const camera = new THREE.PerspectiveCamera(30, outW / outH, 0.1, 100);
+    const maxDim = Math.max(safeAspectW, safeAspectH) || 1;
+    const meshW = 1.75 * (safeAspectW / maxDim);
+    const meshH = 1.75 * (safeAspectH / maxDim);
+    const vFov = THREE.MathUtils.degToRad(camera.fov);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+    const radius = Math.hypot(meshW, meshH, 0.022) / 2;
+    camera.position.set(0, 0, Math.max(4.0, (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.12));
 
-  const geom = new THREE.BoxGeometry(meshW, meshH, 0.022);
-  const isHolo = surfaceId.includes('holo') || surfaceId.includes('rainbow') || surfaceId.includes('prismatic');
-  const isGloss = surfaceId.includes('pvc') || surfaceId.includes('glossy') || surfaceId.includes('lanyard');
+    const tex = new THREE.CanvasTexture(source2DCanvas);
+    cardTex = tex;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = Math.min(2, renderer.capabilities.getMaxAnisotropy());
+    tex.needsUpdate = true;
 
-  const frontMat = new THREE.MeshPhysicalMaterial({
-    map: cardTex,
-    roughness: isGloss ? 0.08 : isHolo ? 0.16 : 0.84,
-    metalness: isHolo ? 0.35 : 0.02,
-    clearcoat: isGloss || isHolo ? 1.0 : 0.0,
-    clearcoatRoughness: 0.06,
-    iridescence: isHolo ? 1.0 : 0.0,
-    iridescenceIOR: 1.35,
-  });
+    const boxGeom = new THREE.BoxGeometry(meshW, meshH, 0.022);
+    geom = boxGeom;
+    const isHolo = surfaceId.includes('holo') || surfaceId.includes('rainbow') || surfaceId.includes('prismatic');
+    const isGloss = surfaceId.includes('pvc') || surfaceId.includes('glossy') || surfaceId.includes('lanyard');
 
-  const edgeMat = new THREE.MeshStandardMaterial({ color: 0xf0e9dc, roughness: 0.85 });
-  const cardMesh = new THREE.Mesh(geom, [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, edgeMat]);
-  cardMesh.rotation.set(tiltAngles.rotX, tiltAngles.rotY, tiltAngles.rotZ);
-  scene.add(cardMesh);
+    const fMat = new THREE.MeshPhysicalMaterial({
+      map: tex,
+      roughness: isGloss ? 0.08 : isHolo ? 0.16 : 0.84,
+      metalness: isHolo ? 0.35 : 0.02,
+      clearcoat: isGloss || isHolo ? 1.0 : 0.0,
+      clearcoatRoughness: 0.06,
+      iridescence: isHolo ? 1.0 : 0.0,
+      iridescenceIOR: 1.35,
+    });
+    frontMat = fMat;
 
-  // Studio 3-point lighting for realistic card edge bevels and surface sheen
-  scene.add(new THREE.AmbientLight(0xffffff, 1.4));
-  const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.9);
-  keyLight.position.set(2.8, 3.4, 4.2);
-  const fillLight = new THREE.DirectionalLight(0xe5b84b, 0.6);
-  fillLight.position.set(-2.8, -1.8, 2.5);
-  scene.add(keyLight, fillLight);
+    const eMat = new THREE.MeshStandardMaterial({ color: 0xf0e9dc, roughness: 0.85 });
+    edgeMat = eMat;
+    const cardMesh = new THREE.Mesh(boxGeom, [eMat, eMat, eMat, eMat, fMat, eMat]);
+    cardMesh.rotation.set(tiltAngles.rotX, tiltAngles.rotY, tiltAngles.rotZ);
+    scene.add(cardMesh);
 
-  renderer.render(scene, camera);
+    // Studio 3-point lighting for realistic card edge bevels and surface sheen
+    scene.add(new THREE.AmbientLight(0xffffff, 1.4));
+    const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.9);
+    keyLight.position.set(2.8, 3.4, 4.2);
+    const fillLight = new THREE.DirectionalLight(0xe5b84b, 0.6);
+    fillLight.position.set(-2.8, -1.8, 2.5);
+    scene.add(keyLight, fillLight);
 
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    renderer.domElement.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('3D PNG export failed'))),
-      'image/png',
-      1.0
-    );
-  });
+    renderer.render(scene, camera);
 
-  // Thoroughly release all WebGL resources and GPU memory buffers
-  geom.dispose();
-  frontMat.dispose();
-  edgeMat.dispose();
-  cardTex.dispose();
-  renderer.forceContextLoss();
-  renderer.dispose();
-  offscreenContainer.remove();
-  triggerBrandedBlobDownload(blob, getBrandedExportFilename('png', '3d'));
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      renderer.domElement.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('3D PNG export failed'))),
+        'image/png',
+        1.0
+      );
+    });
+
+    triggerBrandedBlobDownload(blob, getBrandedExportFilename('png', '3d'));
+  } finally {
+    // Thoroughly release all WebGL resources and GPU memory buffers even if export fails
+    geom?.dispose();
+    frontMat?.dispose();
+    edgeMat?.dispose();
+    cardTex?.dispose();
+    try { renderer.forceContextLoss(); } catch { /* ignore */ }
+    renderer.dispose();
+    offscreenContainer.remove();
+  }
 }

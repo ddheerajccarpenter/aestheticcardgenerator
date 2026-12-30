@@ -12,7 +12,11 @@ interface UnifiedCardThumbnailProps {
   onClick?: () => void;
 }
 
-const pct = (value: number, total: number) => `${(value / total) * 100}%`;
+const pct = (value: number, total: number) => {
+  const safeTotal = Number.isFinite(total) && total > 0 ? total : 1;
+  const safeVal = Number.isFinite(value) ? value : 0;
+  return `${(safeVal / safeTotal) * 100}%`;
+};
 
 const imageClip = (object: ImageCanvasObject): React.CSSProperties => {
   if (object.clipMask === 'circle') return { clipPath: 'circle(50% at 50% 50%)' };
@@ -76,13 +80,15 @@ const renderShape = (object: ShapeCanvasObject, canvasWidth: number): React.Reac
 };
 
 const renderObject = (object: CanvasObject, doc: CanvasDocument) => {
-  if (!object.visible) return null;
+  if (!object || !object.visible) return null;
+  const safeW = Number.isFinite(doc.canvasWidth) && doc.canvasWidth > 0 ? doc.canvasWidth : 1;
+  const safeH = Number.isFinite(doc.canvasHeight) && doc.canvasHeight > 0 ? doc.canvasHeight : 1;
   const frame: React.CSSProperties = {
     position: 'absolute',
-    left: pct(object.x, doc.canvasWidth),
-    top: pct(object.y, doc.canvasHeight),
-    width: pct(object.width, doc.canvasWidth),
-    height: pct(object.height, doc.canvasHeight),
+    left: pct(object.x, safeW),
+    top: pct(object.y, safeH),
+    width: pct(object.width, safeW),
+    height: pct(object.height, safeH),
     transform: object.rotation ? `rotate(${object.rotation}deg)` : undefined,
     transformOrigin: 'center',
     zIndex: object.zIndex,
@@ -96,13 +102,13 @@ const renderObject = (object: CanvasObject, doc: CanvasDocument) => {
         style={{
           ...frame,
           fontFamily: resolveCanvasFontFamily(object.fontFamily),
-          fontSize: `${(object.fontSize / doc.canvasWidth) * 100}cqw`,
+          fontSize: `${((Number.isFinite(object.fontSize) ? object.fontSize : 16) / safeW) * 100}cqw`,
           fontWeight: object.fontWeight,
           fontStyle: object.fontStyle,
           color: object.color,
           textAlign: object.align,
           lineHeight: object.lineHeight,
-          letterSpacing: `${(object.letterSpacing / doc.canvasWidth) * 100}cqw`,
+          letterSpacing: `${((Number.isFinite(object.letterSpacing) ? object.letterSpacing : 0) / safeW) * 100}cqw`,
           display: 'flex',
           alignItems: 'center',
         }}
@@ -111,20 +117,22 @@ const renderObject = (object: CanvasObject, doc: CanvasDocument) => {
           className="w-full min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]"
           style={{ fontFamily: 'inherit', fontWeight: 'inherit', fontStyle: 'inherit', letterSpacing: 'inherit', lineHeight: 'inherit' }}
         >
-          {object.text}
+          {typeof object.text === 'string' ? object.text : ''}
         </span>
       </div>
     );
   }
 
   if (object.type === 'image') {
+    const imgSrc = typeof object.filteredSrc === 'string' && object.filteredSrc ? object.filteredSrc : typeof object.src === 'string' ? object.src : '';
+    if (!imgSrc) return null;
     const imgZoom = object.zoomScale && object.zoomScale > 1 ? object.zoomScale : 1;
     const posX = 50 + (object.panX || 0);
     const posY = 50 + (object.panY || 0);
     return (
-      <div key={object.id} style={{ ...frame, borderRadius: `${(object.borderRadius / doc.canvasWidth) * 100}cqw`, overflow: 'hidden', ...imageClip(object) }}>
+      <div key={object.id} style={{ ...frame, borderRadius: `${((Number.isFinite(object.borderRadius) ? object.borderRadius : 0) / safeW) * 100}cqw`, overflow: 'hidden', ...imageClip(object) }}>
         <img
-          src={object.filteredSrc || object.src}
+          src={imgSrc}
           alt=""
           loading="lazy"
           decoding="async"
@@ -145,7 +153,7 @@ const renderObject = (object: CanvasObject, doc: CanvasDocument) => {
     );
   }
 
-  return <div key={object.id} style={{ ...frame, color: object.fill }}>{renderShape(object, doc.canvasWidth)}</div>;
+  return <div key={object.id} style={{ ...frame, color: object.fill }}>{renderShape(object, safeW)}</div>;
 };
 
 export const UnifiedCardThumbnail: React.FC<UnifiedCardThumbnailProps> = ({ template, className = '', onClick }) => {
@@ -153,13 +161,15 @@ export const UnifiedCardThumbnail: React.FC<UnifiedCardThumbnailProps> = ({ temp
     () => template.canvasDoc?.objects.length ? template.canvasDoc : templateToCanvasDoc(template),
     [template]
   );
+  const safeDocW = Number.isFinite(document.canvasWidth) && document.canvasWidth > 0 ? document.canvasWidth : 960;
+  const safeDocH = Number.isFinite(document.canvasHeight) && document.canvasHeight > 0 ? document.canvasHeight : 600;
 
   return (
     <div
       onClick={onClick}
       aria-hidden="true"
       className={`relative block w-full overflow-hidden ${className}`}
-      style={{ aspectRatio: `${document.canvasWidth} / ${document.canvasHeight}`, backgroundColor: document.background, containerType: 'inline-size', contain: 'layout style' }}
+      style={{ aspectRatio: `${safeDocW} / ${safeDocH}`, backgroundColor: document.background, containerType: 'inline-size', contain: 'layout style' }}
     >
       {!template.canvasDoc?.objects.length && template.showGrain && (
         <div className="card-noise pointer-events-none absolute inset-0 z-[2]" style={{ opacity: template.textureIntensity ?? 0.12 }} />

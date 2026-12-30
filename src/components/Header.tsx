@@ -15,10 +15,12 @@ import {
   Play,
   Plus,
   Search,
+  Sparkles,
   Sun,
   X,
 } from './icons/faIcons';
 import { EDITORIAL_EASE, isReducedMotion, setMotionPaused, useMotionPaused } from '../utils/motion';
+import { setCardGlowEnabled, useCardGlowEnabled } from '../utils/cardGlow';
 
 interface HeaderProps {
   currentPath?: string;
@@ -37,6 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [navGlider, setNavGlider] = useState<{ x: number; w: number; visible: boolean }>({ x: 0, w: 0, visible: false });
   const motionPaused = useMotionPaused();
+  const cardGlow = useCardGlowEnabled();
   const scrollBarRef = useRef<HTMLDivElement | null>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
   const themeIconRef = useRef<HTMLSpanElement | null>(null);
@@ -185,11 +188,21 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => setCardGlowEnabled(!cardGlow)}
+            aria-pressed={cardGlow}
+            title={cardGlow ? 'Turn off card glow' : 'Turn on card glow'}
+            aria-label={cardGlow ? 'Turn off card glow' : 'Turn on card glow'}
+            className={`hidden min-[420px]:inline-flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-xl transition-colors hover:bg-[var(--app-surface-secondary)] hover:text-[var(--app-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] cursor-pointer ${cardGlow ? 'text-[var(--app-accent)] bg-[var(--app-surface-secondary)]/70' : 'text-[var(--app-text-secondary)]'}`}
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
             onClick={() => setMotionPaused(!motionPaused)}
             aria-pressed={motionPaused}
             title={motionPaused ? 'Resume animations' : 'Pause animations'}
             aria-label={motionPaused ? 'Resume animations' : 'Pause animations'}
-            className={`${toolClass} ${motionPaused ? 'text-[var(--app-accent)] bg-[var(--app-surface-secondary)]' : ''}`}
+            className={`hidden min-[420px]:inline-flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-xl text-[var(--app-text-secondary)] transition-colors hover:bg-[var(--app-surface-secondary)] hover:text-[var(--app-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] cursor-pointer ${motionPaused ? 'text-[var(--app-accent)] bg-[var(--app-surface-secondary)]' : ''}`}
           >
             {motionPaused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
           </button>
@@ -250,6 +263,34 @@ export const Header: React.FC<HeaderProps> = ({
                   <span className="truncate">{label}</span>
                 </a>
               ))}
+            </div>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setCardGlowEnabled(!cardGlow)}
+                aria-pressed={cardGlow}
+                className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  cardGlow
+                    ? 'border-[var(--app-accent)]/60 bg-[var(--app-surface-secondary)] text-[var(--app-text-primary)]'
+                    : 'border-[var(--app-border-subtle)] bg-[var(--app-surface)]/70 text-[var(--app-text-secondary)]'
+                }`}
+              >
+                <Sparkles className="h-4 w-4 shrink-0 text-[var(--app-accent)]" aria-hidden="true" />
+                <span>{cardGlow ? 'Glow on' : 'Glow off'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMotionPaused(!motionPaused)}
+                aria-pressed={motionPaused}
+                className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  motionPaused
+                    ? 'border-[var(--app-accent)]/60 bg-[var(--app-surface-secondary)] text-[var(--app-text-primary)]'
+                    : 'border-[var(--app-border-subtle)] bg-[var(--app-surface)]/70 text-[var(--app-text-secondary)]'
+                }`}
+              >
+                {motionPaused ? <Play className="h-4 w-4 shrink-0 text-[var(--app-accent)]" aria-hidden="true" /> : <Pause className="h-4 w-4 shrink-0 text-[var(--app-accent)]" aria-hidden="true" />}
+                <span>{motionPaused ? 'Motion off' : 'Motion on'}</span>
+              </button>
             </div>
             <a
               href="/create"

@@ -88,6 +88,7 @@ const adsenseActive = hasConfiguredAdSense();
           if (localStorage.getItem('acg_motion_paused') === 'true') {
             root.setAttribute('data-motion-paused', 'true');
           }
+          root.setAttribute('data-card-glow', localStorage.getItem('acg_card_glow_enabled') === 'false' ? 'off' : 'on');
         } catch (e) {}
         document.addEventListener('contextmenu', function(e) {
           var t = e.target;

@@ -16,6 +16,7 @@ import { dataUrlToBlob } from '../services/imageSecurity';
 import { PRODUCTION_DOMAIN, updatePageSEO } from '../utils/seo';
 import { AdSlot } from '../components/AdSlot';
 import { animateGridWave, animateSpringPop, onStageReady, revealPressWords } from '../utils/motion';
+import { getCardGlowStyle } from '../utils/cardGlow';
 
 interface BingoViewProps {
   theme?: 'dark' | 'light';
@@ -280,21 +281,22 @@ export const BingoView: React.FC<BingoViewProps> = () => {
           aria-label="Bingo card preview"
           className="flex flex-col items-center justify-center rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface)] p-4 sm:p-8"
         >
-          <div
-            ref={cardRef}
-            style={{
-              backgroundColor: palette.bg,
-              color: palette.ink,
-              borderColor: palette.border,
-            }}
-            className="w-full max-w-[560px] rounded-2xl border-2 p-4 sm:p-6 shadow-xl transition-colors duration-300"
-          >
+          <div style={getCardGlowStyle({ theme: { bg: palette.bg, ink: palette.ink } })} className="card-glow-frame w-full max-w-[560px] rounded-2xl">
+            <div
+              ref={cardRef}
+              style={{
+                backgroundColor: palette.bg,
+                color: palette.ink,
+                borderColor: palette.border,
+              }}
+              className="w-full rounded-2xl border-2 p-4 sm:p-6 transition-colors duration-300"
+            >
             <div className="flex items-baseline justify-between gap-2 pb-3 border-b" style={{ borderColor: palette.border }}>
               <div className="min-w-0">
-                <h2 className="font-heading text-xl sm:text-2xl font-medium tracking-tight leading-none break-words">
+                <h2 className="font-heading text-xl sm:text-2xl font-medium tracking-tight leading-none [overflow-wrap:anywhere]">
                   {title || 'Bingo'}
                 </h2>
-                <p className="mt-1 font-mono text-[11px] opacity-75 break-words">
+                <p className="mt-1 font-mono text-[11px] opacity-75 [overflow-wrap:anywhere]">
                   {subtitle || activeKind.label}
                 </p>
               </div>
@@ -356,13 +358,13 @@ export const BingoView: React.FC<BingoViewProps> = () => {
                       color: isStamped ? palette.stampInk : palette.ink,
                       borderColor: isStamped ? palette.stampBg : palette.border,
                     }}
-                    className={`aspect-square w-full rounded-lg border p-1 sm:p-1.5 flex items-center justify-center text-center transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-current tabular-nums ${
+                    className={`aspect-square w-full min-w-0 overflow-hidden rounded-lg border p-1 sm:p-1.5 flex items-center justify-center text-center transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-current tabular-nums ${
                       kindId === 'classic'
                         ? 'text-sm sm:text-lg font-semibold font-mono'
                         : 'text-[10px] sm:text-xs font-medium leading-tight'
                     } ${isCenter ? 'font-semibold' : ''}`}
                   >
-                    <span className="break-words py-0.5 line-clamp-3">
+                    <span className="min-w-0 max-w-full [overflow-wrap:anywhere] py-0.5 line-clamp-3">
                       {cellText}
                     </span>
                   </button>
@@ -376,6 +378,7 @@ export const BingoView: React.FC<BingoViewProps> = () => {
             >
               <span>ACG</span>
               <span>5 × 5</span>
+            </div>
             </div>
           </div>
         </section>

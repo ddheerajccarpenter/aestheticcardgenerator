@@ -1,6 +1,7 @@
 import type { CanvasDocument } from '../types/card';
 
 const normalize = (color: string): string => {
+  if (typeof color !== 'string') return '';
   const hex = color.toLowerCase();
   return /^#[\da-f]{3}$/.test(hex) ? `#${[...hex.slice(1)].map(c => c + c).join('')}` : hex;
 };

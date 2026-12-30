@@ -353,7 +353,7 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
         {/* Author Bio Box */}
         <section className="studio-panel p-6 rounded-2xl flex items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-[var(--app-surface-secondary)] border border-[var(--app-border-subtle)] flex items-center justify-center text-[var(--app-accent)] font-semibold text-lg shrink-0">
-            {blog.author.charAt(0)}
+            {Array.from(typeof blog.author === 'string' && blog.author.trim() ? blog.author.trim() : 'A')[0]}
           </div>
           <div className="flex flex-col gap-0.5">
             <span className="font-heading text-sm font-semibold text-[var(--app-text)]">

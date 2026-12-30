@@ -7,6 +7,7 @@ import { LazyTemplateCard } from '../components/LazyTemplateCard';
 import { UnifiedCardThumbnail } from '../components/UnifiedCardThumbnail';
 import { getTemplateAspectRatio } from '../utils/templateAspectRatio';
 import { ArrowRight, ChevronRight, PenTool, Sparkles } from '../components/icons/faIcons';
+import { getCardGlowStyle } from '../utils/cardGlow';
 import {
   handleTiltPointerLeave,
   handleTiltPointerMove,
@@ -102,7 +103,8 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
               <article
                 key={template.id}
                 data-reveal-card
-                className="studio-panel card-editorial-hover group flex flex-col overflow-hidden"
+                style={getCardGlowStyle(template)}
+                className="studio-panel card-editorial-hover card-glow-frame group flex flex-col overflow-hidden !rounded-[20px]"
               >
                 <div className="p-3 pb-0">
                   <a
@@ -110,12 +112,12 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
                     aria-label={`View ${template.title}`}
                     onPointerMove={handleTiltPointerMove}
                     onPointerLeave={handleTiltPointerLeave}
-                    className="card-tilt-surface block"
+                    className="card-tilt-surface block rounded-lg"
                   >
                     <LazyTemplateCard
                       aspectRatio={getTemplateAspectRatio(template)}
                       eager={index < 6}
-                      className="card-tilt-glint rounded-lg border border-black/15 card-artwork-zoom"
+                      className="card-tilt-glint overflow-hidden rounded-lg outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 card-artwork-zoom"
                     >
                       <UnifiedCardThumbnail
                         template={template}
