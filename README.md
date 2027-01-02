@@ -1,219 +1,238 @@
 # Aesthetic Card Studio
 
-A browser-based editor for creating typography-focused cards, quote graphics, posters, and 3D card renders.
+A browser-based editor for creating quote cards, typography layouts, posters, and 3D card compositions.
 
-[![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://pages.cloudflare.com/)
+[**Open Studio**](https://aestheticcardgenerator.pages.dev) · [Templates](https://aestheticcardgenerator.pages.dev/templates) · [Guides](https://aestheticcardgenerator.pages.dev/guides) · [Source Code](https://github.com/ddheerajccarpenter/aestheticcardgenerator)
 
-**Live website:** [aestheticcardgenerator.pages.dev](https://aestheticcardgenerator.pages.dev)
-
-**Templates:** [Browse templates](https://aestheticcardgenerator.pages.dev/templates)  
-**Guides:** [Read the guides](https://aestheticcardgenerator.pages.dev/guides)
+![Astro](https://img.shields.io/badge/Astro-7-BC52EE?style=flat-square&logo=astro&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-F38020?style=flat-square&logo=cloudflare&logoColor=white)
 
 ---
 
 ## Overview
 
-Aesthetic Card Studio provides two editing modes:
+Aesthetic Card Studio has two editing workspaces:
 
-- **Card Creator:** Create cards using text, typography controls, layouts, colors, and textures.
-- **Freeform Canvas:** Build compositions using images, text, decorative elements, and custom fonts.
+| Workspace | Purpose |
+|---|---|
+| Card Creator | Design cards using typography, colors, layouts, and textures. |
+| Freeform Canvas | Create layered compositions with images, text, and decorative elements. |
 
-Projects are processed in the browser, with local storage used for saving supported editing data and assets.
+The studio also includes reusable design presets, a texture library, custom font support, and image export tools.
 
 ## Features
 
 ### Card Creator
 
-- Live text editing with font size, letter spacing, line height, and alignment controls.
-- Adjustable card dimensions and aspect ratios.
-- Six predefined design directions.
-- Custom background and text colors.
-- Photo-based color palette extraction.
-- Three.js preview with cursor-based tilt and lighting.
-- Safe-zone guides for social media formats and print layouts.
+- Live typography editing.
+- Font size, letter spacing, line height, and alignment controls.
+- Custom card dimensions and aspect ratios.
+- Background and text color controls.
+- Color palette extraction from uploaded images.
+- 3D card preview using Three.js.
+- Social media safe zones and print guides.
 
 ### Freeform Canvas
 
 - Add and arrange text, images, and decorative elements.
-- Replace images while preserving their position, dimensions, and rotation.
 - Move, resize, rotate, duplicate, delete, and lock layers.
+- Replace images while preserving their existing layout properties.
 - Snap objects to an 8px grid.
-- Contextual toolbar for common layer actions.
-- Import custom `.ttf`, `.otf`, `.woff`, and `.woff2` fonts.
-- Store imported fonts locally using IndexedDB.
-- Background removal using `@imgly/background-removal`, with supported local processing options.
+- Contextual layer toolbar.
+- Import `.ttf`, `.otf`, `.woff`, and `.woff2` fonts.
+- Local font storage using IndexedDB.
+- Browser-based background removal using `@imgly/background-removal`.
 
 ### Textures and Elements
 
-The editor includes a library of procedural textures and decorative elements.
+**Textures**
+- Paper grain and handmade cotton.
+- Film grain and noise.
+- Risograph effects.
+- Metallic surfaces.
+- Concrete textures.
 
-**Textures include:**
-- Paper grain and handmade cotton
-- Noise and film grain
-- Risograph effects
-- Metallic surfaces
-- Concrete textures
-
-**Decorative elements include:**
-- Geometric shapes
-- Editorial frames
-- Seals and stamps
-- Floral graphics
-- Minimalist symbols
-- Astrological marks
+**Elements**
+- Geometric shapes.
+- Editorial frames.
+- Seals and stamps.
+- Floral graphics.
+- Minimal symbols.
+- Astrological marks.
 
 ### Export
 
-Export finished designs in:
+**Formats:** PNG, WebP, JPEG.
 
-- PNG
-- WebP
-- JPEG
-
-Available output sizes include:
-
-| Export size | Resolution |
+| Resolution | Output |
 |---|---:|
-| 2x | 2× document dimensions |
+| 2× | Twice the document dimensions |
 | 4K | 3840px |
 | 8K | 7680px |
 | 16K | 15360px |
 
-Additional export features:
-- Transparent 3D card renders.
-- Separate export settings for image format and resolution.
-- Workspace guides and editor controls excluded from the exported artwork.
-- Consistent filenames for downloaded files.
+Additional options include transparent 3D card renders and export settings independent of the editor interface.
 
 ## Design Presets
 
-The studio includes six predefined art directions.
-
-| Preset | Description | Suggested ratios |
+| Preset | Style | Ratios |
 |---|---|---|
-| Swiss Editorial | Grid-based layouts and strong typography | 1:1, 4:5 |
-| Vintage Risograph | Paper textures and halftone effects | 4:5, 9:16 |
-| Neon Cyberpunk | Dark backgrounds and bright accent colors | 16:9, 1:1 |
-| Minimal Poetry | Simple layouts with generous spacing | 1:1, 3:4 |
-| Collector Card | Metadata, labels, and foil-style details | 2.5:3.5, 3:4 |
-| Brutalist Poster | Bold typography and structured borders | 9:16, 3:4 |
+| Swiss Editorial | Grid layouts and typography | 1:1, 4:5 |
+| Vintage Risograph | Paper grain and halftones | 4:5, 9:16 |
+| Neon Cyberpunk | Dark surfaces and bright accents | 16:9, 1:1 |
+| Minimal Poetry | Typography and negative space | 1:1, 3:4 |
+| Collector Card | Metadata and foil details | 2.5:3.5, 3:4 |
+| Brutalist Poster | Bold type and structured borders | 9:16, 3:4 |
 
-Custom card colors and backgrounds do not affect the application interface.
+## Design System
 
-## Interface Design
+The application uses a dark neutral interface with warm accent colors.
 
-The interface uses a dark, neutral color palette with warm accent colors.
-
-| Purpose | Color |
+| Token | Value |
 |---|---|
-| Main background | `#101114` |
+| Background | `#101114` |
 | Surface | `#181A1E` |
-| Elevated surface | `#202228` |
-| Primary accent | `#E2D9C8` |
-| Dividers | `#34353A` |
+| Secondary Surface | `#202228` |
+| Accent | `#E2D9C8` |
+| Divider | `#34353A` |
 
-### Typography
+**Typography**
 
-- **Murecho:** Headings and display text.
-- **Funnel Sans:** Labels, badges, and navigation.
-- **SamsungOne Bold:** Controls and body text.
+- Murecho — Display headings.
+- Funnel Sans — Navigation and labels.
+- SamsungOne — Controls and body text.
 
-The editor workspace and exported artwork use separate styling. This prevents interface elements, guidelines, and ambient lighting from appearing in the final image.
+Application interface colors remain separate from the editable card palette.
 
 ## Technology Stack
 
-| Area | Technology |
+| Layer | Technology |
 |---|---|
-| Frontend | React 19 |
+| Framework | Astro 7 |
+| UI | React 19 |
 | Language | TypeScript 6 |
-| Build tool | Vite 8 |
-| Styling | Vanilla CSS and Tailwind CSS |
+| Build tooling | Vite |
+| Styling | Tailwind CSS 4, custom CSS |
 | 3D rendering | Three.js |
 | Background removal | `@imgly/background-removal` |
 | Image export | `html-to-image` |
-| Local storage | IndexedDB |
+| Local persistence | IndexedDB and browser storage |
 | Deployment | Cloudflare Pages |
+| Deployment CLI | Wrangler |
 
-### Project Structure
+## Project Structure
 
 ```text
 aestheticcardgenerator/
-├── src/
-│   ├── components/
-│   │   ├── Navigation
-│   │   ├── ComparisonDock
-│   │   ├── Icons
-│   │   └── Modals
-│   │
-│   ├── views/
-│   │   ├── Studio
-│   │   ├── CanvasEditor
-│   │   ├── Templates
-│   │   ├── Guides
-│   │   └── Legal
-│   │
-│   ├── engines/
-│   │   ├── Export
-│   │   ├── ThreeDStage
-│   │   ├── SnapGrid
-│   │   └── AmbientStage
-│   │
-│   ├── services/
-│   │   ├── FontManager
-│   │   └── ProjectAutoSave
-│   │
-│   ├── data/
-│   │   ├── Textures
-│   │   ├── Elements
-│   │   └── Templates
-│   │
-│   ├── utils/
-│   │   ├── PaletteExtractor
-│   │   └── Filters
-│   │
-│   ├── types/
-│   └── index.css
 │
 ├── public/
-├── vite.config.ts
-└── wrangler.jsonc
+│   ├── fonts/
+│   ├── _headers
+│   ├── _redirects
+│   ├── ads.txt
+│   ├── robots.txt
+│   ├── sitemap.xml
+│   └── llms.txt
+│
+├── src/
+│   ├── components/
+│   ├── data/
+│   ├── dev/
+│   ├── engines/
+│   ├── layouts/
+│   ├── pages/
+│   ├── services/
+│   ├── types/
+│   ├── utils/
+│   ├── views/
+│   ├── App.tsx
+│   ├── main.tsx
+│   └── index.css
+│
+├── astro.config.mjs
+├── package.json
+├── tsconfig.json
+├── wrangler.jsonc
+└── README.md
 ```
 
 ## Local Processing and Privacy
 
-Aesthetic Card Studio does not require user accounts or a project database.
+- No account registration is required.
+- Editing and image composition happen in the browser.
+- Custom fonts and supported editor data use local browser storage.
+- Background removal runs through browser-side processing.
+- Processing models and external resources may require an internet connection.
 
-- Text editing and image composition happen in the browser.
-- Uploaded images are processed locally.
-- Custom fonts and supported project data can be stored in IndexedDB.
-- Background removal uses browser-side processing.
-- No server-side project storage is required.
+## Development
 
-Any external resources required to load the application or its processing models may still require an internet connection.
+**Requirements:** Node.js `>=22.23.4` and npm.
 
-## SEO and Deployment
+Clone the repository:
 
-The project is deployed using Cloudflare Pages.
+```bash
+git clone https://github.com/ddheerajccarpenter/aestheticcardgenerator.git
 
-The public deployment includes:
+cd aestheticcardgenerator
 
-- `sitemap.xml` with 28 configured routes.
-- `robots.txt` for crawler access.
-- SPA routing configuration.
-- Cloudflare deployment headers and rules.
+npm install
+```
 
-**Production URL:**  
-https://aestheticcardgenerator.pages.dev
+**Development server**
+
+```bash
+npm run dev
+```
+
+**Build**
+
+```bash
+npm run build
+```
+
+**Lint**
+
+```bash
+npm run lint
+```
+
+**Tests**
+
+```bash
+npm test
+```
+
+**Local production preview**
+
+```bash
+npm run preview
+```
+
+**Deploy to Cloudflare Pages**
+
+```bash
+npm run deploy
+```
+
+## Deployment
+
+Hosted on Cloudflare Pages.
+
+- Static Astro build.
+- Cloudflare routing and response headers.
+- `robots.txt` and `sitemap.xml`.
+- Search engine metadata and crawler resources.
+
+**Production:** [aestheticcardgenerator.pages.dev](https://aestheticcardgenerator.pages.dev)
 
 ## Contact
 
-For feedback, bug reports, or feature requests:
+For bug reports, feedback, or suggestions:
 
-**Email:** [ddheerajcarpenter@gmail.com](mailto:ddheerajcarpenter@gmail.com)
+[ddheerajcarpenter@gmail.com](mailto:ddheerajcarpenter@gmail.com)
 
 ---
 
-*Aesthetic Card Studio — Create, edit, and export your designs in the browser.*
+**Aesthetic Card Studio** · [GitHub](https://github.com/ddheerajccarpenter/aestheticcardgenerator) · [Website](https://aestheticcardgenerator.pages.dev)
