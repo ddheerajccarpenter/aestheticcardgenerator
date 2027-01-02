@@ -108,41 +108,6 @@ aestheticcardgenerator/
 
 ---
 
-## Local Development
-
-```bash
-# Clone the repository
-git clone https://github.com/ddheerajcarpenter/aestheticcardgenerator.git
-cd aestheticcardgenerator
-
-# Install dependencies
-npm install
-
-# Start local dev server (default: http://localhost:3000)
-npm run dev
-
-# Run type checks and build production bundle
-npm run build
-```
-
----
-
-## Edge Deployment
-
-### Cloudflare Pages
-```bash
-npm run pages:deploy
-```
-Deploys `dist/` directly to Cloudflare edge network with automatic routing via `public/_redirects` and caching headers via `public/_headers`.
-
-### Vercel
-```bash
-vercel --prod
-```
-Static output directory points to `dist` with client-side SPA fallback.
-
----
-
 ## Privacy Guarantee
 
 Aesthetic Card Studio operates **100% locally in the browser**.
